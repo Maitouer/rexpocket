@@ -450,7 +450,7 @@ internal fun TermScreen(
                                             onAct { setSize(cols, rows, cw, ch) }
                                         } else { _, _, _, _ -> },
                                         onTyped = { bytes, flush -> if (active) typed(bytes, flush) else false },
-                                        onLink = { link = it },
+                                        onLink = { terminalLink -> if (active) link = terminalLink },
                                         onSession = { session -> if (active) termSession = session },
                                         onKeyboard = { editor ->
                                             if (active) {
