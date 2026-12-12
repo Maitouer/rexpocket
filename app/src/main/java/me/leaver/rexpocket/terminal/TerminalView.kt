@@ -72,6 +72,18 @@ internal class TerminalView(context: Context) : View(context) {
             if (value) fitGrid()
         }
 
+    /**
+     * Passive workspace tiles show the entire server-sized terminal grid, letterboxed into their
+     * rectangle. They must not crop columns or pretend that a smaller local font changed the
+     * remote TUI's grid.
+     */
+    var scaleToFit: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
     var onSessionChanged: ((previous: TerminalSession?) -> Unit)? = null
     var beforeTerminalGesture: (() -> Unit)? = null
 
@@ -305,9 +317,28 @@ internal class TerminalView(context: Context) : View(context) {
         canvas.drawColor(frame?.background ?: theme.background)
         if (frame == null) return
         reportContentBounds(frame)
+
+        val contentWidth = frame.columns * cellWidth
+        val contentHeight = frame.rows * cellHeight
+        val fit = if (scaleToFit && contentWidth > 0f && contentHeight > 0f) {
+            minOf(width / contentWidth, height / contentHeight).coerceAtMost(1f)
+        } else {
+            1f
+        }
+        val left = (width - contentWidth * fit) / 2f
+        val top = (height - contentHeight * fit) / 2f
+
+        canvas.save()
+        if (scaleToFit) {
+            canvas.translate(left, top)
+            canvas.scale(fit, fit)
+            canvas.clipRect(0f, 0f, contentWidth, contentHeight)
+        }
+
         val columns = min(frame.columns, ceil(width / cellWidth).toInt())
         val rows = min(frame.rows, ceil(height / cellHeight).toInt())
-        val images = if (frame.images.isEmpty()) emptyList() else frame.images.sortedWith(compareBy({ it.layer }, { it.z }))
+        val images = if (frame.images.isEmpty()) emptyList() else
+            frame.images.sortedWith(compareBy({ it.layer }, { it.z }))
         keepBitmaps(images)
         drawImages(canvas, frame, images, TerminalImage.LAYER_BELOW_BACKGROUND)
         for (row in 0 until rows) drawBackgrounds(canvas, frame, row, columns)
@@ -316,7 +347,8 @@ internal class TerminalView(context: Context) : View(context) {
         drawImages(canvas, frame, images, TerminalImage.LAYER_ABOVE_TEXT)
         if (selection == null) drawCursor(canvas, frame)
         drawHandles(canvas)
-        drawScrollbar(canvas, frame)
+        if (!scaleToFit) drawScrollbar(canvas, frame)
+        canvas.restore()
     }
 
     /**
