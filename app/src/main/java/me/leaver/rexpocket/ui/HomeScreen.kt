@@ -2,6 +2,7 @@ package me.leaver.rexpocket.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -438,6 +439,7 @@ private fun HostHeader(
     val folded = stringResource(R.string.state_folded)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 66.dp)
+            .animateContentSize()
             .clickable(onClick = onToggle)
             .semantics { if (live && !expanded) stateDescription = folded }
             .padding(start = KEY_MARK),
@@ -543,7 +545,9 @@ private fun SessionHeader(
         else -> null
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(onClick = onToggle)
+        Modifier.fillMaxWidth().heightIn(min = 50.dp)
+            .animateContentSize()
+            .clickable(onClick = onToggle)
             .padding(start = KEY_MARK),
         verticalAlignment = Alignment.CenterVertically,
     ) {
