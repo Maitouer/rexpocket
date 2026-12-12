@@ -1,5 +1,8 @@
 package me.leaver.rexpocket.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlinx.coroutines.coroutineScope
@@ -66,6 +69,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
@@ -88,12 +92,11 @@ import me.leaver.rexpocket.core.Latch
 import me.leaver.rexpocket.core.Mod
 import kotlin.math.abs
 
-// The bar under the terminal: the keys a phone keyboard does not have, in floating groups.
+// The bar under the terminal: the keys a phone keyboard does not have, on one control surface.
 
 /**
- * The bar under the terminal, after Rex for iOS: two floating groups on the terminal's paper. The
- * keys a phone keyboard lacks share the wide pill, which shows what fits and scrolls to the rest;
- * the arrow stick and the keyboard key keep the right, always in the same place.
+ * The bar under the terminal: one control surface on the terminal's paper. The center key strip
+ * shows what fits and scrolls to the rest; utility and directional controls stay at the edges.
  *
  * The pill starts with what an agent asks for most: back out, interrupt, complete, accept, `ctrl`.
  * Paste, the paperclip and a slash for pi's command menu follow off the edge. C-c is red while the
@@ -126,15 +129,17 @@ internal fun KeyBar(
 ) {
     val haptics = LocalHapticFeedback.current
     val scroll = rememberScrollState()
-    val pill = RoundedCornerShape(50)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
+            .floating(RoundedCornerShape(26.dp))
+            .padding(horizontal = 5.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(GROUP_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Left utility capsule: Command Palette + Compose Input toggle (Android-native Material icons).
+        // One continuous instrument surface: utility, terminal keys and navigation controls share
+        // a single quiet plane rather than competing floating capsules.
         Row(
-            Modifier.height(BAR_HEIGHT).floating(pill).padding(horizontal = PILL_PAD),
+            Modifier.height(BAR_HEIGHT).padding(horizontal = PILL_PAD),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Key(
@@ -144,7 +149,7 @@ internal fun KeyBar(
             ) { onCommandPalette() }
             Key(
                 label = stringResource(R.string.compose_toggle),
-                modifier = Modifier.width(SIDE_KEY_WIDTH),
+                modifier = Modifier.width(SIDE_KEY_WIDTH).semantics { selected = composeOpen },
                 color = if (composeOpen) Colors.accent else Colors.ink,
                 plate = if (composeOpen) Colors.keyOn else Colors.clear,
                 icon = R.drawable.ic_compose,
@@ -152,7 +157,7 @@ internal fun KeyBar(
         }
 
         // Center scrollable key capsule: clear Android/PC labels and common terminal symbols.
-        Box(Modifier.weight(1f).height(BAR_HEIGHT).floating(pill)) {
+        Box(Modifier.weight(1f).height(BAR_HEIGHT)) {
             Row(
                 Modifier.fillMaxSize().horizontalScroll(scroll).padding(horizontal = PILL_PAD),
                 verticalAlignment = Alignment.CenterVertically,
@@ -199,7 +204,8 @@ internal fun KeyBar(
                     key,
                     icon = R.drawable.ic_attach_file,
                     color = if (attachReady) Colors.ink else Colors.muted,
-                ) { if (attachReady) onAttach() }
+                    enabled = attachReady,
+                ) { onAttach() }
             }
             // The pill goes on under this fade, so the key half under it reads as more to swipe to.
             if (scroll.canScrollForward) {
@@ -218,13 +224,13 @@ internal fun KeyBar(
 
         // Right control capsule: directional stick + keyboard toggle.
         Row(
-            Modifier.height(BAR_HEIGHT).floating(pill).padding(horizontal = PILL_PAD),
+            Modifier.height(BAR_HEIGHT).padding(horizontal = PILL_PAD),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ArrowStick(Modifier.width(SIDE_KEY_WIDTH).height(KEY_HEIGHT)) { code -> onKey(KeyPress(code, 0), "") }
             Key(
                 stringResource(R.string.key_keyboard),
-                Modifier.width(SIDE_KEY_WIDTH),
+                Modifier.width(SIDE_KEY_WIDTH).semantics { selected = imeUp },
                 icon = if (imeUp) R.drawable.ic_keyboard_hide else R.drawable.ic_keyboard,
             ) { onKeyboard() }
         }
@@ -248,6 +254,7 @@ internal fun ComposeInputBar(
 ) {
     val focus = remember { FocusRequester() }
     val canSend = text.isNotBlank()
+    val inputLabel = stringResource(R.string.compose_hint, targetName)
     LaunchedEffect(Unit) {
         focus.requestFocus()
     }
@@ -257,6 +264,7 @@ internal fun ComposeInputBar(
             .padding(horizontal = 10.dp)
             .padding(top = 6.dp)
             .floating(RoundedCornerShape(Radius.card))
+            .animateContentSize()
             .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 8.dp),
     ) {
         Box(
@@ -267,7 +275,7 @@ internal fun ComposeInputBar(
         ) {
             if (text.isEmpty()) {
                 Text(
-                    stringResource(R.string.compose_hint, targetName),
+                    inputLabel,
                     color = Colors.muted,
                     fontSize = TextStyles.body,
                     maxLines = 1,
@@ -280,7 +288,8 @@ internal fun ComposeInputBar(
                 textStyle = TextStyle(color = Colors.ink, fontSize = TextStyles.body),
                 cursorBrush = SolidColor(Colors.accent),
                 maxLines = 4,
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus)
+                    .semantics { contentDescription = inputLabel },
             )
         }
         Spacer(Modifier.height(6.dp))
@@ -810,12 +819,18 @@ internal fun Key(
     plate: Color = Colors.clear,
     icon: Int? = null,
     onLongClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    val animatedPlate by animateColorAsState(
+        targetValue = plate,
+        animationSpec = tween(durationMillis = 135),
+        label = "quickbar-key-state",
+    )
     Box(
         modifier.height(KEY_HEIGHT).clip(RoundedCornerShape(Radius.chip))
-            .background(plate)
-            .combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick)
+            .background(animatedPlate)
+            .combinedClickable(enabled = enabled, role = Role.Button, onLongClick = onLongClick, onClick = onClick)
             .then(if (icon != null) Modifier.semantics { contentDescription = label } else Modifier)
             .padding(horizontal = KEY_PAD),
         contentAlignment = Alignment.Center,

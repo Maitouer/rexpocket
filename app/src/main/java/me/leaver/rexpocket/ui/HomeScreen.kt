@@ -1,6 +1,8 @@
 package me.leaver.rexpocket.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.filterIsInstance
 import me.leaver.rexpocket.R
 import me.leaver.rexpocket.core.BlockInfo
@@ -81,15 +84,15 @@ import me.leaver.rexpocket.data.SavedHost
 // slots flush with the right edge, so a menu, a fold and a row's chevron share one centre line.
 
 /** The page margin: the cards and the floating controls stand this far from the screen's edge. */
-private val PAGE = 16.dp
+private val PAGE = 20.dp
 
 /** The first keyline, inside the page margin: marks, session names, tiles. */
-private val KEY_MARK = 16.dp
+private val KEY_MARK = 18.dp
 
 /** The second keyline, inside the page margin: every title. */
-private val KEY_TEXT = 64.dp
+private val KEY_TEXT = 66.dp
 
-private val TILE = 36.dp
+private val TILE = 48.dp
 
 /** One session of a host, with the tabs the phone knows of; [view] is null until it is loaded. */
 private data class HomeSession(
@@ -206,6 +209,35 @@ internal fun HomeScreen(
         }
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Column(Modifier.fillMaxSize().background(Colors.bg).statusBarsPadding().imePadding()) {
+            if (!searchOpen) {
+                // A quiet editorial heading gives the home screen a clear starting point without
+                // turning every workspace into a heavy card or consuming the thumb's scroll area.
+                Row(
+                    Modifier.fillMaxWidth().padding(start = PAGE, end = PAGE, top = 18.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            "Spaces",
+                            color = Colors.ink,
+                            fontSize = TextStyles.display,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            "${hosts.size} workspaces",
+                            color = Colors.muted,
+                            fontSize = TextStyles.label,
+                        )
+                    }
+                    Text(
+                        "REX",
+                        color = Colors.muted.copy(alpha = 0.72f),
+                        fontSize = TextStyles.label,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
             if (searchOpen) {
                 SearchBar(query = query, focus = focus, onQuery = { query = it }, onClose = closeSearch)
             }
@@ -407,7 +439,8 @@ private fun HostHeader(
 ) {
     val folded = stringResource(R.string.state_folded)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(Radius.card))
+        Modifier.fillMaxWidth().heightIn(min = 66.dp)
+            .animateContentSize()
             .clickable(onClick = onToggle)
             .semantics { if (live && !expanded) stateDescription = folded }
             .padding(start = KEY_MARK),
@@ -415,13 +448,13 @@ private fun HostHeader(
     ) {
         Glyph(R.drawable.ic_host, if (live) Colors.ink else Colors.muted, size = 24.dp)
         Spacer(Modifier.width(KEY_TEXT - KEY_MARK - 24.dp))
-        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+        Column(Modifier.weight(1f).padding(vertical = 11.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     host.label,
                     color = Colors.ink,
-                    fontSize = TextStyles.title,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -513,7 +546,9 @@ private fun SessionHeader(
         else -> null
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(Radius.chip)).clickable(onClick = onToggle)
+        Modifier.fillMaxWidth().heightIn(min = 50.dp)
+            .animateContentSize()
+            .clickable(onClick = onToggle)
             .padding(start = KEY_MARK),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -522,7 +557,7 @@ private fun SessionHeader(
                 row.session.label,
                 color = Colors.muted,
                 fontSize = TextStyles.subhead,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
@@ -559,10 +594,10 @@ private fun TabCard(
     open: Boolean,
     onOpen: (String) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.card)).background(Colors.surface)) {
+    Column(Modifier.fillMaxWidth()) {
         row.tabs.forEachIndexed { index, window ->
             if (index > 0) {
-                Box(Modifier.padding(start = KEY_TEXT).fillMaxWidth().height(1.dp).background(Colors.line))
+                Box(Modifier.padding(start = KEY_TEXT, end = 12.dp).fillMaxWidth().height(0.5.dp).background(Colors.line.copy(alpha = 0.72f)))
             }
             val activity = window.blocks.firstNotNullOfOrNull { state.activityOf(it) }
             val focusedBlockId = window.focusedBlock()?.id
@@ -600,6 +635,11 @@ private fun TabRow(
 ) {
     val selected = stringResource(R.string.state_selected)
     val busy = activity != null
+    val rowColor by animateColorAsState(
+        targetValue = if (open) Colors.keyOn.copy(alpha = 0.58f) else Color.Transparent,
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 180),
+        label = "tab-selection",
+    )
     val waitingWord = activity?.takeIf { it.state == "blocked" }?.let { statusWord(it) }
     // The working directory rides beside the title when it says something the title does not.
     val inlinePath = directory?.takeIf { !title.fromDirectory && !title.text.contains(it) }
@@ -609,8 +649,8 @@ private fun TabRow(
     }.joinToString(" · ")
 
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp)
-            .background(if (open) Colors.keyOn else Color.Transparent)
+        Modifier.fillMaxWidth().heightIn(min = 72.dp)
+            .background(rowColor)
             .clickable(enabled = !opening, role = Role.Button, onClick = onOpen)
             .semantics { if (open) stateDescription = selected }
             .padding(start = KEY_MARK, end = 12.dp),
@@ -618,7 +658,7 @@ private fun TabRow(
     ) {
         Box {
             val surface = if (open) Colors.keyOn else Colors.surface
-            TabPaneIcons(window, state, size = TILE, outline = surface)
+            TabLayoutPreview(window, state, width = TILE, height = 36.dp)
             if (busy) {
                 Dot(if (activity.state == "blocked") Colors.amber else Colors.accent, 8.dp,
                     Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp), ring = surface)
@@ -630,7 +670,7 @@ private fun TabRow(
                 SingleLineLabel(
                     title.text,
                     color = Colors.ink,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     keepPathEnd = title.fromDirectory,
                     modifier = Modifier.weight(1f, fill = false),
                 )

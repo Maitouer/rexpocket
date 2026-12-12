@@ -79,9 +79,19 @@ internal enum class WindowLayout {
 internal fun layoutFor(size: WindowSize, hasHosts: Boolean, terminalOpen: Boolean): WindowLayout = when {
     size.twoPanes && hasHosts -> WindowLayout.ListDetail
     terminalOpen -> WindowLayout.OneColumn
+    // A phone held sideways is still a phone: use the full width for the project/tab
+    // navigator rather than centring it in a narrow reading column.
+    size.height == WindowHeight.Compact -> WindowLayout.OneColumn
     size.width != WindowWidth.Compact -> WindowLayout.CappedColumn
     else -> WindowLayout.OneColumn
 }
+
+/**
+ * Multi-pane workspace is a landscape-phone interaction, and only safe when Rex provides the
+ * complete normalized split geometry. Portrait remains a single-pane focus surface.
+ */
+internal fun workspaceModeFor(size: WindowSize, paneCount: Int, placementCount: Int): Boolean =
+    size.height == WindowHeight.Compact && paneCount > 1 && placementCount == paneCount
 
 /** The widest a terminal's dock is drawn: one hand's reach, however wide the window is. */
 internal val DOCK_MAX = 720.dp

@@ -64,50 +64,50 @@ private data class Palette(
 
 private val Light = Palette(
     dark = false,
-    bg = Color(0xFFF2F2F7),
-    surface = Color(0xFFFFFFFF),
-    raised = Color(0xFFFFFFFF),
-    terminal = Color(0xFFFFFFFF),
-    key = Color(0xFFE9E9EF),
-    keyOn = Color(0xFFDCE7FB),
-    line = Color(0xFFD9D9DE),
-    edge = Color(0x0F000000),
+    bg = Color(0xFFF3F2EF),
+    surface = Color(0xFFFAF9F6),
+    raised = Color(0xFFFFFEFC),
+    terminal = Color(0xFFFCFBF8),
+    key = Color(0xFFE9E7E2),
+    keyOn = Color(0xFFE3E9F0),
+    line = Color(0xFFDCDAD5),
+    edge = Color(0x0A000000),
     shadow = Color(0x40000000),
-    ink = Color(0xFF1C1C1E),
-    muted = Color(0xFF63636A),
-    accent = Color(0xFF0A62E8),
+    ink = Color(0xFF242321),
+    muted = Color(0xFF77756F),
+    accent = Color(0xFF526F91),
     onAccent = Color(0xFFFFFFFF),
-    ok = Color(0xFF137A3D),
+    ok = Color(0xFF477A5B),
     amber = Color(0xFF9A6300),
     danger = Color(0xFFC7162B),
-    badge = Color(0xFFE9E9EF),
-    badgeInk = Color(0xFF137A3D),
-    tile = Color(0xFFF2F0EB),
+    badge = Color(0xFFE9E7E2),
+    badgeInk = Color(0xFF477A5B),
+    tile = Color(0xFFECEAE5),
     tileInk = Color(0xFF1C1C1E),
     scrim = Color(0x40000000),
 )
 
 private val Dark = Palette(
     dark = true,
-    bg = Color(0xFF0A0A0B),
-    surface = Color(0xFF161618),
-    raised = Color(0xFF242427),
-    terminal = Color(0xFF0A0A0B),
-    key = Color(0xFF232326),
-    keyOn = Color(0xFF12345C),
-    line = Color(0xFF2C2C2E),
-    edge = Color(0xFF323236),
+    bg = Color(0xFF111210),
+    surface = Color(0xFF191A18),
+    raised = Color(0xFF222320),
+    terminal = Color(0xFF111210),
+    key = Color(0xFF252622),
+    keyOn = Color(0xFF293B4B),
+    line = Color(0xFF30312D),
+    edge = Color(0xFF34352F),
     shadow = Color(0x00000000),
-    ink = Color(0xFFF2F2F7),
-    muted = Color(0xFF98989F),
-    accent = Color(0xFF0A84FF),
+    ink = Color(0xFFECEBE6),
+    muted = Color(0xFF9A9991),
+    accent = Color(0xFF91A9C2),
     onAccent = Color(0xFFFFFFFF),
-    ok = Color(0xFF30D158),
+    ok = Color(0xFF83B494),
     amber = Color(0xFFFFD60A),
     danger = Color(0xFFFF453A),
-    badge = Color(0xFF2C2C2E),
-    badgeInk = Color(0xFF30D158),
-    tile = Color(0xFFE9E7E2),
+    badge = Color(0xFF30312D),
+    badgeInk = Color(0xFF9BC6A7),
+    tile = Color(0xFFECEAE5),
     tileInk = Color(0xFF1C1C1E),
     scrim = Color(0x99000000),
 )
@@ -263,19 +263,22 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 /** The spacing scale, in the steps the screens actually use. */
 object Space {
-    val xs = 4.dp
-    val s = 8.dp
-    val m = 12.dp
-    val l = 16.dp
-    val xl = 20.dp
-    val xxl = 28.dp
+    val xxs = 3.dp
+    val xs = 5.dp
+    val s = 9.dp
+    val m = 13.dp
+    val l = 17.dp
+    val xl = 22.dp
+    val xxl = 30.dp
+    val page = 20.dp
 }
 
 object Radius {
-    val chip = 12.dp
-    val card = 16.dp
-    val dock = 24.dp
-    val sheet = 24.dp
+    val micro = 5.dp
+    val chip = 9.dp
+    val card = 12.dp
+    val dock = 18.dp
+    val sheet = 22.dp
 }
 
 /**
@@ -285,11 +288,11 @@ object Radius {
  * body-small) rather than a second scale beside it.
  */
 object TextStyles {
-    val display = 28.sp
-    val title = 20.sp
-    val body = 16.sp
-    val subhead = 14.sp
-    val label = 13.sp
+    val display = 30.sp
+    val title = 21.sp
+    val body = 15.sp
+    val subhead = 13.sp
+    val label = 12.sp
 }
 
 /** Line height for multi-line labels at [TextStyles.label], such as a dialog's hint. */

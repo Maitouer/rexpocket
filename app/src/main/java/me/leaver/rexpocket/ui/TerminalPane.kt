@@ -81,6 +81,12 @@ internal fun TerminalPane(
     /** Called on the emulator worker thread before fulfilling an OSC 52 / 5522 clipboard read. */
     canReadClipboard: () -> Boolean = { false },
     onError: (Exception) -> Unit = {},
+    /** False for secondary workspace tiles: stream and render only, never write or resize Rex. */
+    interactive: Boolean = true,
+    /** The focused landscape tile stays at Rex's existing grid until it becomes full-screen. */
+    allowResize: Boolean = interactive,
+    /** A tap on a passive tile makes it the focused, interactive pane. */
+    onFocus: () -> Unit = {},
 ) {
     val context = LocalContext.current
     // Pre-fetch ClipboardManager on the main thread so its internal Handler binds to the main
@@ -100,9 +106,11 @@ internal fun TerminalPane(
     val currentKeyboard = rememberUpdatedState(onKeyboard)
     val currentFont = rememberUpdatedState(onFont)
     val currentCanReadClipboard = rememberUpdatedState(canReadClipboard)
+    val currentFocus = rememberUpdatedState(onFocus)
+    val currentInteractive = rememberUpdatedState(interactive)
     val input = remember { InputBatcher { bytes -> currentInput.value(bytes) } }
 
-    LaunchedEffect(blockId, attempt) {
+    LaunchedEffect(blockId, attempt, interactive) {
         if (blockId.isBlank()) return@LaunchedEffect
         // How long a picture takes to arrive is the number that says whether the tunnel under it is
         // good enough, so it is logged with the snapshot's size.
@@ -121,21 +129,28 @@ internal fun TerminalPane(
                             Diagnostics.event(CONN_TAG, "pane $blockId: the snapshot did not restore")
                             return@collect
                         }
-                        bind(
-                            restored,
-                            input,
-                            currentTyped,
-                            currentResize,
-                            currentInput,
-                            currentCanReadClipboard,
-                            clipboardManager,
-                            mainHandler,
-                            context,
-                        )
+                        if (interactive) {
+                            bind(
+                                restored,
+                                input,
+                                currentTyped,
+                                currentResize,
+                                currentInput,
+                                currentCanReadClipboard,
+                                clipboardManager,
+                                mainHandler,
+                                context,
+                            )
+                        } else {
+                            // Passive workspace tiles must never send mouse reports, clipboard
+                            // replies, key input or resize requests to the remote pane.
+                            restored.transport = null
+                            restored.clipboard = null
+                        }
                         // The old emulator goes only after the new one is ready, so nothing flashes.
                         val previous = session
                         session = restored
-                        onSession(restored)
+                        if (interactive) onSession(restored)
                         withContext(Dispatchers.Default) { previous?.close() }
                     }
                     is TerminalFeed.Output -> {
@@ -163,7 +178,7 @@ internal fun TerminalPane(
     }
     val pane = remember(context) {
         TerminalView(context).also { view ->
-            view.onFontSizeChanged = { currentFont.value(it / 12f) }
+            view.onFontSizeChanged = { if (currentInteractive.value) currentFont.value(it / 12f) }
             // A long press on a link offers it instead of selecting its text: agents print the pull
             // requests and sign-in pages they want you to open.
             view.onLink = { currentLink.value(it) }
@@ -178,20 +193,47 @@ internal fun TerminalPane(
     // With a keyboard on the desk the pane holds the focus itself, so its keys reach the program
     // without the screen keyboard having to be raised first. The screen keyboard's turn comes from
     // a tap on the pane, which still moves the focus to its own view.
-    LaunchedEffect(hardwareKeyboard) {
-        if (hardwareKeyboard && !keyboard.hasFocus()) pane.requestFocus()
+    LaunchedEffect(hardwareKeyboard, interactive) {
+        if (interactive && hardwareKeyboard && !keyboard.hasFocus()) pane.requestFocus()
     }
     // A tap on the pane is a tap on its text: it raises the keyboard, which the pane never asks for
     // itself - it is no text editor, and its input connection would answer with no text type at all.
     SideEffect {
-        keyboard.pane = pane
-        keyboard.onModifiedCommit = { text -> currentTyped.value(text.toByteArray(Charsets.UTF_8), input::flush) }
-        pane.onTap = { keyboard.showIme() }
+        keyboard.pane = if (interactive) pane else null
+        keyboard.onModifiedCommit = { text ->
+            if (currentInteractive.value) {
+                currentTyped.value(text.toByteArray(Charsets.UTF_8), input::flush)
+            } else {
+                false
+            }
+        }
+        pane.onTap = {
+            if (currentInteractive.value) keyboard.showIme() else currentFocus.value()
+        }
     }
-    // Published before the terminal view exists, so the key row can raise the keyboard at once.
-    LaunchedEffect(keyboard) { currentKeyboard.value(keyboard) }
+    // Only the focused tile publishes an input connection. A passive tile must not publish null
+    // on first composition, or it could clear the focused tile's keyboard depending on composition
+    // order. It publishes null only when it relinquishes a previously published connection.
+    var publishedKeyboard by remember { mutableStateOf(false) }
+    LaunchedEffect(keyboard, interactive) {
+        if (interactive) {
+            currentKeyboard.value(keyboard)
+            publishedKeyboard = true
+        } else if (publishedKeyboard) {
+            currentKeyboard.value(null)
+            publishedKeyboard = false
+        }
+    }
+    // Revoke the old focused pane's transport immediately when it becomes a passive tile; do not
+    // leave a brief window in which a mouse gesture could still write to the former active pane.
+    LaunchedEffect(interactive, session) {
+        if (!interactive) {
+            session?.transport = null
+            session?.clipboard = null
+        }
+    }
     Box(modifier) {
-        AndroidView(factory = { keyboard }, modifier = Modifier.fillMaxSize())
+        if (interactive) AndroidView(factory = { keyboard }, modifier = Modifier.fillMaxSize())
         AndroidView(
             factory = { pane },
             // The view fills its whole canvas; Compose hosts Android views without clipping.
@@ -202,7 +244,9 @@ internal fun TerminalPane(
                 view.theme = theme
                 view.typeface = terminalTypeface
                 view.fontSizeSp = 12f * fontScale
-                view.hardwareKeys = hardwareKeyboard
+                view.hardwareKeys = hardwareKeyboard && interactive
+                view.resizeEnabled = allowResize
+                view.scaleToFit = !allowResize
                 view.session = session
             },
         )
@@ -215,8 +259,8 @@ internal fun TerminalPane(
         onDispose {
             keyboard.pane = null
             input.flush()
-            onSession(null)
-            onKeyboard(null)
+            if (currentInteractive.value) onSession(null)
+            if (currentInteractive.value) onKeyboard(null)
             session?.let { s ->
                 s.transport = null
                 s.clipboard = null

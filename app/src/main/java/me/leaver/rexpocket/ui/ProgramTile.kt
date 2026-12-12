@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -123,6 +124,67 @@ internal fun TabPaneIcons(
                     .padding(halo),
             ) {
                 paneTile(panes[index].id, innerSize)
+            }
+        }
+    }
+}
+
+
+/**
+ * A compact, to-scale preview of the tab's real split layout.
+ *
+ * Rex supplies normalized pane placements, so this preview mirrors the desktop arrangement
+ * instead of stacking a few representative app icons. The focused pane receives the action
+ * outline; each pane keeps its own program mark.
+ */
+@Composable
+internal fun TabLayoutPreview(
+    window: WindowInfo?,
+    state: PocketState,
+    modifier: Modifier = Modifier,
+    width: Dp = 48.dp,
+    height: Dp = 36.dp,
+) {
+    val placements = window?.placements.orEmpty()
+    if (window == null || placements.isEmpty()) {
+        Box(modifier.size(width, height), contentAlignment = Alignment.Center) {
+            TabPaneIcons(window, state, size = height, outline = Colors.surface)
+        }
+        return
+    }
+
+    val shape = RoundedCornerShape(8.dp)
+    BoxWithConstraints(
+        modifier.size(width, height)
+            .clip(shape)
+            .background(Colors.key)
+            .border(1.dp, Colors.line, shape),
+    ) {
+        placements.forEach { pane ->
+            val paneWidth = (maxWidth * pane.width).coerceAtLeast(8.dp)
+            val paneHeight = (maxHeight * pane.height).coerceAtLeast(8.dp)
+            val focused = pane.blockId == window.focusedBlockId
+            val paneShape = RoundedCornerShape(3.dp)
+            Box(
+                Modifier
+                    .offset(x = maxWidth * pane.x, y = maxHeight * pane.y)
+                    .size(paneWidth, paneHeight)
+                    .padding(1.dp)
+                    .clip(paneShape)
+                    .background(if (focused) Colors.keyOn else Colors.surface)
+                    .border(
+                        width = if (focused) 1.dp else 0.5.dp,
+                        color = if (focused) Colors.accent else Colors.line,
+                        shape = paneShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                val iconSize = minOf(paneWidth, paneHeight) * 0.58f
+                ProgramTile(
+                    pane.blockId.let(state.programs::get),
+                    size = iconSize,
+                    reportedApp = state.blockStatus[pane.blockId]?.app,
+                )
             }
         }
     }

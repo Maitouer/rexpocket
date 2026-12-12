@@ -61,6 +61,29 @@ internal class TerminalView(context: Context) : View(context) {
             onSessionChanged?.invoke(previous)
         }
 
+    /**
+     * Passive workspace tiles keep the server's snapshot grid intact. Only the focused pane may
+     * resize its local emulator and report that size back to Rex.
+     */
+    var resizeEnabled: Boolean = true
+        set(value) {
+            // Do not resize using the old thumbnail bounds when a workspace pane is promoted.
+            // The ensuing onSizeChanged runs after layout and sends the correct full-screen grid.
+            field = value
+        }
+
+    /**
+     * Passive workspace tiles show the entire server-sized terminal grid, letterboxed into their
+     * rectangle. They must not crop columns or pretend that a smaller local font changed the
+     * remote TUI's grid.
+     */
+    var scaleToFit: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
     var onSessionChanged: ((previous: TerminalSession?) -> Unit)? = null
     var beforeTerminalGesture: (() -> Unit)? = null
 
@@ -255,6 +278,7 @@ internal class TerminalView(context: Context) : View(context) {
     }
 
     private fun fitGrid() {
+        if (!resizeEnabled) return
         val active = session ?: return
         if (width <= 0 || height <= 0) return
         val columns = max(1, floor(width / cellWidth).toInt())
@@ -293,9 +317,28 @@ internal class TerminalView(context: Context) : View(context) {
         canvas.drawColor(frame?.background ?: theme.background)
         if (frame == null) return
         reportContentBounds(frame)
-        val columns = min(frame.columns, ceil(width / cellWidth).toInt())
-        val rows = min(frame.rows, ceil(height / cellHeight).toInt())
-        val images = if (frame.images.isEmpty()) emptyList() else frame.images.sortedWith(compareBy({ it.layer }, { it.z }))
+
+        val contentWidth = frame.columns * cellWidth
+        val contentHeight = frame.rows * cellHeight
+        val fit = if (scaleToFit && contentWidth > 0f && contentHeight > 0f) {
+            minOf(width / contentWidth, height / contentHeight).coerceAtMost(1f)
+        } else {
+            1f
+        }
+        val left = (width - contentWidth * fit) / 2f
+        val top = (height - contentHeight * fit) / 2f
+
+        canvas.save()
+        if (scaleToFit) {
+            canvas.translate(left, top)
+            canvas.scale(fit, fit)
+            canvas.clipRect(0f, 0f, contentWidth, contentHeight)
+        }
+
+        val columns = if (scaleToFit) frame.columns else min(frame.columns, ceil(width / cellWidth).toInt())
+        val rows = if (scaleToFit) frame.rows else min(frame.rows, ceil(height / cellHeight).toInt())
+        val images = if (frame.images.isEmpty()) emptyList() else
+            frame.images.sortedWith(compareBy({ it.layer }, { it.z }))
         keepBitmaps(images)
         drawImages(canvas, frame, images, TerminalImage.LAYER_BELOW_BACKGROUND)
         for (row in 0 until rows) drawBackgrounds(canvas, frame, row, columns)
@@ -304,7 +347,8 @@ internal class TerminalView(context: Context) : View(context) {
         drawImages(canvas, frame, images, TerminalImage.LAYER_ABOVE_TEXT)
         if (selection == null) drawCursor(canvas, frame)
         drawHandles(canvas)
-        drawScrollbar(canvas, frame)
+        if (!scaleToFit) drawScrollbar(canvas, frame)
+        canvas.restore()
     }
 
     /**
@@ -318,7 +362,9 @@ internal class TerminalView(context: Context) : View(context) {
         val scaleX = cellWidth / frame.cellWidthPx
         val scaleY = cellHeight / frame.cellHeightPx
         canvas.save()
-        canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
+        val clipWidth = if (scaleToFit) frame.columns * cellWidth else width.toFloat()
+        val clipHeight = if (scaleToFit) frame.rows * cellHeight else height.toFloat()
+        canvas.clipRect(0f, 0f, clipWidth, clipHeight)
         for (image in images) {
             if (image.layer != layer || image.width <= 0 || image.height <= 0) continue
             val bitmap = bitmapFor(image) ?: continue

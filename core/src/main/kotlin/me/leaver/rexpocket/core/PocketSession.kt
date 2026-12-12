@@ -1610,6 +1610,53 @@ class PocketSession(
         }
     }
 
+    /**
+     * Observes another pane without claiming it or changing its terminal size.
+     *
+     * Workspace mode can keep several panes visible at once, but only the focused pane may be
+     * owned/resized by this phone. These passive streams therefore use the same snapshot +
+     * resumable byte stream as [watchPane], while deliberately omitting ownership and size sync.
+     */
+    fun watchPaneReadOnly(sessionId: String, blockId: String): Flow<TerminalFeed> = flow {
+        if (sessionId.isBlank() || blockId.isBlank()) return@flow
+        var backoff = MIN_BACKOFF_MS
+        while (true) {
+            val live = _state.first { state ->
+                state.phase == Phase.Live &&
+                    (state.views[sessionId] != null || state.view?.sessionId == sessionId)
+            }
+            val view = live.views[sessionId] ?: live.view?.takeIf { it.sessionId == sessionId }
+                ?: return@flow
+            if (view.allBlocks().none { it.id == blockId }) return@flow
+
+            try {
+                attached.first { it }
+                val stream = TerminalStream(endpoint, httpFactory, trace) { ticket(sessionId, blockId) }
+                streams += stream
+                try {
+                    stream.feeds().collect { emit(it) }
+                } finally {
+                    streams -= stream
+                    stream.close()
+                }
+                return@flow
+            } catch (e: CancellationException) {
+                trace("read-only pane $blockId: no longer watched")
+                throw e
+            } catch (e: DroppedStream) {
+                trace("read-only pane $blockId: ${e.message}")
+                if (e.fatal) return@flow
+            } catch (e: RexCallException) {
+                trace("read-only pane $blockId: ${e.code} ${e.message}")
+                if (e.code == "not_found" || e.code == "session_not_found") return@flow
+            } catch (e: Exception) {
+                trace("read-only pane $blockId: ${e.javaClass.simpleName}: ${e.message}")
+            }
+            delay(backoff)
+            backoff = (backoff * 2).coerceAtMost(PANE_RETRY_MAX_MS)
+        }
+    }
+
     /** Applies the phone's size to the pane whenever it changes, while this phone owns it. */
     private suspend fun sizeLoop(sid: String, blockId: String) {
         sizeSync.run(

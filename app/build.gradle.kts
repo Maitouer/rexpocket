@@ -47,6 +47,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // A separate package lets the unsigned CI/debug build coexist with the author's
+            // differently signed RexPocket installation on the user's phone.
+            applicationIdSuffix = ".mate"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+        }
         create("dev") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".dev"
