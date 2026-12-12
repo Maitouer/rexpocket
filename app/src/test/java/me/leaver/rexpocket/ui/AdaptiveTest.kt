@@ -40,9 +40,9 @@ class AdaptiveTest {
     }
 
     @Test
-    fun `a phone held sideways keeps one column, wide as it is`() {
-        // The width class alone would give it two panes; the height class is what says no.
-        assertEquals(WindowLayout.CappedColumn, layoutFor(phoneSideways, hasHosts = true, terminalOpen = false))
+    fun `a phone held sideways uses the full width for navigation and terminal`() {
+        // Landscape has little vertical room: do not centre the project list in a narrow column.
+        assertEquals(WindowLayout.OneColumn, layoutFor(phoneSideways, hasHosts = true, terminalOpen = false))
         assertEquals(WindowLayout.OneColumn, layoutFor(phoneSideways, hasHosts = true, terminalOpen = true))
     }
 
