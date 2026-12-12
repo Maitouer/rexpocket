@@ -130,13 +130,16 @@ internal fun KeyBar(
     val scroll = rememberScrollState()
     val pill = RoundedCornerShape(50)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
+            .floating(RoundedCornerShape(26.dp))
+            .padding(horizontal = 5.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(GROUP_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Left utility capsule: Command Palette + Compose Input toggle (Android-native Material icons).
+        // One continuous instrument surface: utility, terminal keys and navigation controls share
+        // a single quiet plane rather than competing floating capsules.
         Row(
-            Modifier.height(BAR_HEIGHT).floating(pill).padding(horizontal = PILL_PAD),
+            Modifier.height(BAR_HEIGHT).padding(horizontal = PILL_PAD),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Key(
@@ -154,7 +157,7 @@ internal fun KeyBar(
         }
 
         // Center scrollable key capsule: clear Android/PC labels and common terminal symbols.
-        Box(Modifier.weight(1f).height(BAR_HEIGHT).floating(pill)) {
+        Box(Modifier.weight(1f).height(BAR_HEIGHT)) {
             Row(
                 Modifier.fillMaxSize().horizontalScroll(scroll).padding(horizontal = PILL_PAD),
                 verticalAlignment = Alignment.CenterVertically,
@@ -220,7 +223,7 @@ internal fun KeyBar(
 
         // Right control capsule: directional stick + keyboard toggle.
         Row(
-            Modifier.height(BAR_HEIGHT).floating(pill).padding(horizontal = PILL_PAD),
+            Modifier.height(BAR_HEIGHT).padding(horizontal = PILL_PAD),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ArrowStick(Modifier.width(SIDE_KEY_WIDTH).height(KEY_HEIGHT)) { code -> onKey(KeyPress(code, 0), "") }
