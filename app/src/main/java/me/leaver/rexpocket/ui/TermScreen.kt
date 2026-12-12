@@ -193,6 +193,9 @@ internal fun TermScreen(
 ) {
     val context = LocalContext.current
     val ime = LocalSoftwareKeyboardController.current
+    // Landscape phones have ample width but little height. Keep the terminal full-width and
+    // compact its chrome instead of applying the tall-phone navigation spacing.
+    val compactHeight = windowSize().height == WindowHeight.Compact
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) onAttach(uri)
     }
@@ -340,6 +343,7 @@ internal fun TermScreen(
     Box(Modifier.fillMaxSize().background(Colors.terminal).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize().padding(bottom = with(density) { bottomPx.toDp() })) {
             SessionTopBar(
+                compact = compactHeight,
                 state = state,
                 view = view,
                 tab = tab,
@@ -901,6 +905,7 @@ internal fun TermScreen(
  */
 @Composable
 private fun SessionTopBar(
+    compact: Boolean,
     state: PocketState,
     view: SessionView?,
     tab: WindowInfo?,
@@ -920,7 +925,7 @@ private fun SessionTopBar(
         name ?: path ?: program
     }
     Row(
-        Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().height(if (compact) 50.dp else 64.dp).padding(horizontal = if (compact) 4.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showBack) {
@@ -929,7 +934,7 @@ private fun SessionTopBar(
                 stringResource(R.string.action_back),
                 onBack,
                 modifier = Modifier.floating(),
-                size = 42.dp,
+                size = if (compact) 38.dp else 42.dp,
             )
         } else {
             Spacer(Modifier.width(4.dp))
@@ -940,8 +945,8 @@ private fun SessionTopBar(
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TabPaneIcons(tab, state, outline = Colors.terminal)
-            Spacer(Modifier.width(12.dp))
+            TabPaneIcons(tab, state, size = if (compact) 30.dp else 36.dp, outline = Colors.terminal)
+            Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
             Column(Modifier.weight(1f)) {
                 // Keep the session row in place while the pane's title is loading.
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -982,7 +987,7 @@ private fun SessionTopBar(
             stringResource(R.string.action_more),
             onMore,
             modifier = Modifier.floating(),
-            size = 42.dp,
+            size = if (compact) 38.dp else 42.dp,
         )
     }
 }
