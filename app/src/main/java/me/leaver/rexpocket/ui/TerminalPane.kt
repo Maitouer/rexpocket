@@ -108,7 +108,6 @@ internal fun TerminalPane(
     val currentCanReadClipboard = rememberUpdatedState(canReadClipboard)
     val currentFocus = rememberUpdatedState(onFocus)
     val currentInteractive = rememberUpdatedState(interactive)
-    val currentAllowResize = rememberUpdatedState(allowResize)
     val input = remember { InputBatcher { bytes -> currentInput.value(bytes) } }
 
     LaunchedEffect(blockId, attempt, interactive) {
