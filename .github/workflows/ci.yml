@@ -4,7 +4,7 @@ name: CI
 # Batch UI/UX commits first, then run one complete validation build before APK delivery.
 on:
   push:
-    branches: [master]
+    branches: [master, mate-ux-refinement]
   workflow_dispatch:
 
 permissions:
