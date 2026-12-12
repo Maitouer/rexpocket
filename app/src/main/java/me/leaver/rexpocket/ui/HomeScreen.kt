@@ -230,9 +230,8 @@ internal fun HomeScreen(
                     Text(
                         "REX",
                         color = Colors.muted.copy(alpha = 0.72f),
-                        fontSize = 10.sp,
+                        fontSize = TextStyles.label,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 2.sp,
                     )
                 }
             }
