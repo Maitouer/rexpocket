@@ -215,6 +215,7 @@ fun RexPocketApp(model: RexViewModel) {
                     onBack = { model.showHome(epoch) },
                     onOpenSession = { model.openSession(epoch, it) },
                     watchPane = { model.watchPane(epoch, target, it) },
+                    watchPassivePane = { model.watchPaneReadOnly(epoch, target, it) },
                     onRetry = { terminalHostId?.let(model::retryNow) },
                     onDismissNotice = { model.dismissNotice(epoch, it) },
                     onAct = { model.act(epoch, target, it) },
