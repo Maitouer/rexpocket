@@ -212,6 +212,8 @@ internal fun TermScreen(
     var composeDraft by remember { mutableStateOf("") }
     // The pane's editor: what the keyboard key raises, and what Back and the session list drop.
     var keyboard by remember { mutableStateOf<TerminalImeView?>(null) }
+    var keyboardPaneId by remember { mutableStateOf<String?>(null) }
+    var pendingKeyboardPane by remember { mutableStateOf<String?>(null) }
     SideEffect { keyboard?.setKeyModifiers(mods.any) }
     val view = state.view
     val tab = view?.activeWindow()
@@ -286,6 +288,16 @@ internal fun TermScreen(
     // keyboard (or opening the compose field) promotes the focused pane to a full-size editor.
     val workspaceMode = workspaceModeFor(windowSize(), panes.size, placements.size) &&
         tab?.zoomedBlockId == null && !imeUp && !composeOpen
+
+    // Selecting a pane in the landscape workspace is a direct hand-off to typing: wait until
+    // that pane has published its own IME view, then raise the keyboard against the right window.
+    LaunchedEffect(focused?.id, keyboard, keyboardPaneId, pendingKeyboardPane) {
+        if (pendingKeyboardPane != null && pendingKeyboardPane == focused?.id &&
+            keyboardPaneId == focused?.id && keyboard != null) {
+            keyboard?.showIme()
+            pendingKeyboardPane = null
+        }
+    }
 
     // Typing goes straight to the terminal, or through the optional Compose Input box when toggled.
     fun toggleKeyboard() {
@@ -431,7 +443,10 @@ internal fun TermScreen(
                                         onTyped = if (active) ::typed else { _, _ -> false },
                                         onLink = { link = it },
                                         onSession = if (active) { termSession = it } else {},
-                                        onKeyboard = if (active) { keyboard = it } else {},
+                                        onKeyboard = if (active) {
+                                            keyboard = it
+                                            keyboardPaneId = if (it != null) block.id else null
+                                        } else {},
                                         hardwareKeyboard = hardwareKeys && active,
                                         onSwipe = if (active) { forward ->
                                             val index = panes.indexOfFirst { it.id == block.id }
@@ -445,7 +460,12 @@ internal fun TermScreen(
                                         canReadClipboard = if (active) canReadClipboard else { false },
                                         onError = if (active) { error -> onAct { note(error.toProblem()) } } else {},
                                         interactive = active,
-                                        onFocus = { if (!active) onAct { focusBlock(block.id) } },
+                                        onFocus = {
+                                            if (!active) {
+                                                pendingKeyboardPane = block.id
+                                                onAct { focusBlock(block.id) }
+                                            }
+                                        },
                                         modifier = terminalModifier,
                                     )
                                     if (workspaceMode) {
@@ -454,7 +474,10 @@ internal fun TermScreen(
                                                 .padding(4.dp)
                                                 .clip(RoundedCornerShape(5.dp))
                                                 .background(Colors.raised.copy(alpha = 0.92f))
-                                                .clickable(enabled = !active) { onAct { focusBlock(block.id) } }
+                                                .clickable(enabled = !active) {
+                                                    pendingKeyboardPane = block.id
+                                                    onAct { focusBlock(block.id) }
+                                                }
                                                 .padding(horizontal = 6.dp, vertical = 3.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
