@@ -86,6 +86,13 @@ internal fun layoutFor(size: WindowSize, hasHosts: Boolean, terminalOpen: Boolea
     else -> WindowLayout.OneColumn
 }
 
+/**
+ * Multi-pane workspace is a landscape-phone interaction, and only safe when Rex provides the
+ * complete normalized split geometry. Portrait remains a single-pane focus surface.
+ */
+internal fun workspaceModeFor(size: WindowSize, paneCount: Int, placementCount: Int): Boolean =
+    size.height == WindowHeight.Compact && paneCount > 1 && placementCount == paneCount
+
 /** The widest a terminal's dock is drawn: one hand's reach, however wide the window is. */
 internal val DOCK_MAX = 720.dp
 
