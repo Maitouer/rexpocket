@@ -205,9 +205,26 @@ internal fun TerminalPane(
             if (currentInteractive.value) keyboard.showIme() else currentFocus.value()
         }
     }
-    // Only the focused tile owns an input connection; passive tiles remain pure render surfaces.
+    // Only the focused tile publishes an input connection. A passive tile must not publish null
+    // on first composition, or it could clear the focused tile's keyboard depending on composition
+    // order. It publishes null only when it relinquishes a previously published connection.
+    var publishedKeyboard by remember { mutableStateOf(false) }
     LaunchedEffect(keyboard, interactive) {
-        currentKeyboard.value(if (interactive) keyboard else null)
+        if (interactive) {
+            currentKeyboard.value(keyboard)
+            publishedKeyboard = true
+        } else if (publishedKeyboard) {
+            currentKeyboard.value(null)
+            publishedKeyboard = false
+        }
+    }
+    // Revoke the old focused pane's transport immediately when it becomes a passive tile; do not
+    // leave a brief window in which a mouse gesture could still write to the former active pane.
+    LaunchedEffect(interactive, session) {
+        if (!interactive) {
+            session?.transport = null
+            session?.clipboard = null
+        }
     }
     Box(modifier) {
         if (interactive) AndroidView(factory = { keyboard }, modifier = Modifier.fillMaxSize())
