@@ -206,6 +206,36 @@ internal fun HomeScreen(
         }
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Column(Modifier.fillMaxSize().background(Colors.bg).statusBarsPadding().imePadding()) {
+            if (!searchOpen) {
+                // A quiet editorial heading gives the home screen a clear starting point without
+                // turning every workspace into a heavy card or consuming the thumb's scroll area.
+                Row(
+                    Modifier.fillMaxWidth().padding(start = PAGE, end = PAGE, top = 18.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            "Spaces",
+                            color = Colors.ink,
+                            fontSize = TextStyles.display,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            "${hosts.size} workspaces",
+                            color = Colors.muted,
+                            fontSize = TextStyles.label,
+                        )
+                    }
+                    Text(
+                        "REX",
+                        color = Colors.muted.copy(alpha = 0.72f),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 2.sp,
+                    )
+                }
+            }
             if (searchOpen) {
                 SearchBar(query = query, focus = focus, onQuery = { query = it }, onClose = closeSearch)
             }
