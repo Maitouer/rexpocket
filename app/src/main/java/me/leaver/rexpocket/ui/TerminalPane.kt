@@ -201,7 +201,11 @@ internal fun TerminalPane(
     SideEffect {
         keyboard.pane = if (interactive) pane else null
         keyboard.onModifiedCommit = { text ->
-            if (currentInteractive.value) currentTyped.value(text.toByteArray(Charsets.UTF_8), input::flush)
+            if (currentInteractive.value) {
+                currentTyped.value(text.toByteArray(Charsets.UTF_8), input::flush)
+            } else {
+                false
+            }
         }
         pane.onTap = {
             if (currentInteractive.value) keyboard.showIme() else currentFocus.value()
