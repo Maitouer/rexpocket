@@ -493,16 +493,21 @@ internal fun TermScreen(
                                         modifier = terminalModifier,
                                     )
                                     if (workspaceMode) {
+                                        val paneLabelSurface by animateColorAsState(
+                                            targetValue = if (active) Colors.keyOn.copy(alpha = 0.96f) else Colors.raised.copy(alpha = 0.90f),
+                                            animationSpec = tween(durationMillis = 170),
+                                            label = "workspace-pane-label",
+                                        )
                                         Row(
                                             Modifier.align(Alignment.TopStart)
-                                                .padding(4.dp)
-                                                .clip(RoundedCornerShape(5.dp))
-                                                .background(Colors.raised.copy(alpha = 0.92f))
+                                                .padding(5.dp)
+                                                .clip(RoundedCornerShape(Radius.micro))
+                                                .background(paneLabelSurface)
                                                 .clickable(enabled = !active) {
                                                     pendingKeyboardPane = block.id
                                                     onAct { focusBlock(block.id) }
                                                 }
-                                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                                                .padding(horizontal = 7.dp, vertical = 4.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
