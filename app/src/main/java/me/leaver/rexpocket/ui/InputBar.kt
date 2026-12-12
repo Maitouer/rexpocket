@@ -128,7 +128,6 @@ internal fun KeyBar(
 ) {
     val haptics = LocalHapticFeedback.current
     val scroll = rememberScrollState()
-    val pill = RoundedCornerShape(50)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
             .floating(RoundedCornerShape(26.dp))
