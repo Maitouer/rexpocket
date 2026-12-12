@@ -76,6 +76,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
@@ -1249,7 +1251,6 @@ private fun PaneBar(
 ) {
     val blocks = tab?.blocks.orEmpty()
     val scroll = rememberScrollState()
-    val selected = stringResource(R.string.state_selected)
     Row(
         modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -1260,58 +1261,65 @@ private fun PaneBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             blocks.forEach { block ->
-                val interactions = remember(block.id) { MutableInteractionSource() }
-                val on = block.id == focused?.id
-                val record = status[block.id]
-                val busy = record?.state == "working" || record?.state == "blocked"
-                val chipSurface by animateColorAsState(
-                    targetValue = if (on) Colors.keyOn.copy(alpha = 0.88f) else Color.Transparent,
-                    animationSpec = tween(durationMillis = 180),
-                    label = "pane-switcher-selection",
-                )
-                val bringIntoView = remember(block.id) { BringIntoViewRequester() }
-                LaunchedEffect(on) {
-                    if (on) bringIntoView.bringIntoView()
-                }
-                Box(
-                    Modifier.height(44.dp)
-                        .bringIntoViewRequester(bringIntoView)
-                        .combinedClickable(
-                            interactionSource = interactions,
-                            indication = null,
-                            role = Role.Tab,
-                            onLongClickLabel = stringResource(R.string.action_more),
-                            onLongClick = { onActions(block) },
-                        ) { if (!on) onSelect(block) }
-                        .semantics { if (on) stateDescription = selected }
-                        .padding(vertical = 4.dp, horizontal = 2.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(
-                        Modifier.fillMaxHeight()
-                            .clip(RoundedCornerShape(Radius.chip))
-                            .background(chipSurface)
-                            .indication(interactions, LocalIndication.current)
-                            .animateContentSize(tween(durationMillis = 180))
-                            .padding(horizontal = if (on) 11.dp else 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                key(block.id) {
+                    val interactions = remember { MutableInteractionSource() }
+                    val on = block.id == focused?.id
+                    val record = status[block.id]
+                    val busy = record?.state == "working" || record?.state == "blocked"
+                    val chipSurface by animateColorAsState(
+                        targetValue = if (on) Colors.keyOn.copy(alpha = 0.88f) else Color.Transparent,
+                        animationSpec = tween(durationMillis = 180),
+                        label = "pane-switcher-selection",
+                    )
+                    val bringIntoView = remember { BringIntoViewRequester() }
+                    LaunchedEffect(on) {
+                        if (on) bringIntoView.bringIntoView()
+                    }
+                    val title = paneTitle(block, record, programs[block.id])
+                    Box(
+                        Modifier.height(48.dp)
+                            .bringIntoViewRequester(bringIntoView)
+                            .combinedClickable(
+                                interactionSource = interactions,
+                                indication = null,
+                                role = Role.Tab,
+                                onLongClickLabel = stringResource(R.string.action_more),
+                                onLongClick = { onActions(block) },
+                            ) { if (!on) onSelect(block) }
+                            .semantics {
+                                selected = on
+                                // Inactive panes only draw a program icon; expose their actual title.
+                                if (!on) contentDescription = title
+                            }
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        ProgramTile(programs[block.id], size = 24.dp, reportedApp = record?.app)
-                        if (on) {
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                paneTitle(block, record, programs[block.id]),
-                                color = Colors.accent,
-                                fontSize = TextStyles.label,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.widthIn(max = 96.dp),
-                            )
-                        }
-                        if (busy) {
-                            Spacer(Modifier.width(4.dp))
-                            Dot(statusTint(record), 6.dp)
+                        Row(
+                            Modifier.fillMaxHeight()
+                                .clip(RoundedCornerShape(Radius.chip))
+                                .background(chipSurface)
+                                .indication(interactions, LocalIndication.current)
+                                .animateContentSize(tween(durationMillis = 180))
+                                .padding(horizontal = if (on) 11.dp else 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ProgramTile(programs[block.id], size = 24.dp, reportedApp = record?.app)
+                            if (on) {
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    title,
+                                    color = Colors.accent,
+                                    fontSize = TextStyles.label,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.widthIn(max = 96.dp),
+                                )
+                            }
+                            if (busy) {
+                                Spacer(Modifier.width(4.dp))
+                                Dot(statusTint(record), 6.dp)
+                            }
                         }
                     }
                 }
