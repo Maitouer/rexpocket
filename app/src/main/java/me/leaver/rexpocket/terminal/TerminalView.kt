@@ -61,6 +61,17 @@ internal class TerminalView(context: Context) : View(context) {
             onSessionChanged?.invoke(previous)
         }
 
+    /**
+     * Passive workspace tiles keep the server's snapshot grid intact. Only the focused pane may
+     * resize its local emulator and report that size back to Rex.
+     */
+    var resizeEnabled: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) fitGrid()
+        }
+
     var onSessionChanged: ((previous: TerminalSession?) -> Unit)? = null
     var beforeTerminalGesture: (() -> Unit)? = null
 
@@ -255,6 +266,7 @@ internal class TerminalView(context: Context) : View(context) {
     }
 
     private fun fitGrid() {
+        if (!resizeEnabled) return
         val active = session ?: return
         if (width <= 0 || height <= 0) return
         val columns = max(1, floor(width / cellWidth).toInt())
