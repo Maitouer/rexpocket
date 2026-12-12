@@ -47,6 +47,18 @@ class AdaptiveTest {
     }
 
     @Test
+    fun `landscape phone uses workspace only with complete pane geometry`() {
+        assertEquals(true, workspaceModeFor(phoneSideways, paneCount = 4, placementCount = 4))
+        assertEquals(false, workspaceModeFor(phoneSideways, paneCount = 4, placementCount = 3))
+        assertEquals(false, workspaceModeFor(phoneSideways, paneCount = 1, placementCount = 1))
+    }
+
+    @Test
+    fun `portrait remains a single pane focus mode`() {
+        assertEquals(false, workspaceModeFor(phone, paneCount = 4, placementCount = 4))
+    }
+
+    @Test
     fun `nothing to list leaves nothing to put beside a pane`() {
         assertEquals(WindowLayout.CappedColumn, layoutFor(tablet, hasHosts = false, terminalOpen = false))
     }
