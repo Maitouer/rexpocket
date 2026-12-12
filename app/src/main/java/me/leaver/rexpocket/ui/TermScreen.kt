@@ -469,6 +469,7 @@ internal fun TermScreen(
                                         canReadClipboard = if (active) canReadClipboard else { false },
                                         onError = if (active) { error -> onAct { note(error.toProblem()) } } else {},
                                         interactive = active,
+                                        allowResize = active && !workspaceMode,
                                         onFocus = {
                                             if (!active) {
                                                 pendingKeyboardPane = block.id
