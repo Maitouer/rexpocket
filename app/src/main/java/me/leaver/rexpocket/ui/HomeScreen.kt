@@ -437,7 +437,7 @@ private fun HostHeader(
 ) {
     val folded = stringResource(R.string.state_folded)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(Radius.card))
+        Modifier.fillMaxWidth().heightIn(min = 66.dp)
             .clickable(onClick = onToggle)
             .semantics { if (live && !expanded) stateDescription = folded }
             .padding(start = KEY_MARK),
@@ -450,8 +450,8 @@ private fun HostHeader(
                 Text(
                     host.label,
                     color = Colors.ink,
-                    fontSize = TextStyles.title,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -543,7 +543,7 @@ private fun SessionHeader(
         else -> null
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(Radius.chip)).clickable(onClick = onToggle)
+        Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(onClick = onToggle)
             .padding(start = KEY_MARK),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -552,7 +552,7 @@ private fun SessionHeader(
                 row.session.label,
                 color = Colors.muted,
                 fontSize = TextStyles.subhead,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
