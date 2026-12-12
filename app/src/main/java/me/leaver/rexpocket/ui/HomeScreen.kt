@@ -89,7 +89,7 @@ private val KEY_MARK = 16.dp
 /** The second keyline, inside the page margin: every title. */
 private val KEY_TEXT = 64.dp
 
-private val TILE = 36.dp
+private val TILE = 48.dp
 
 /** One session of a host, with the tabs the phone knows of; [view] is null until it is loaded. */
 private data class HomeSession(
@@ -609,7 +609,7 @@ private fun TabRow(
     }.joinToString(" · ")
 
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp)
+        Modifier.fillMaxWidth().heightIn(min = 68.dp)
             .background(if (open) Colors.keyOn else Color.Transparent)
             .clickable(enabled = !opening, role = Role.Button, onClick = onOpen)
             .semantics { if (open) stateDescription = selected }
@@ -618,7 +618,7 @@ private fun TabRow(
     ) {
         Box {
             val surface = if (open) Colors.keyOn else Colors.surface
-            TabPaneIcons(window, state, size = TILE, outline = surface)
+            TabLayoutPreview(window, state, width = TILE, height = 36.dp)
             if (busy) {
                 Dot(if (activity.state == "blocked") Colors.amber else Colors.accent, 8.dp,
                     Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp), ring = surface)
