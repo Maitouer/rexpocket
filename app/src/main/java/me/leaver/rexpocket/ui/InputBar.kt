@@ -1,5 +1,7 @@
 package me.leaver.rexpocket.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlinx.coroutines.coroutineScope
@@ -812,9 +814,14 @@ internal fun Key(
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+    val animatedPlate by animateColorAsState(
+        targetValue = plate,
+        animationSpec = tween(durationMillis = 135),
+        label = "quickbar-key-state",
+    )
     Box(
         modifier.height(KEY_HEIGHT).clip(RoundedCornerShape(Radius.chip))
-            .background(plate)
+            .background(animatedPlate)
             .combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick)
             .then(if (icon != null) Modifier.semantics { contentDescription = label } else Modifier)
             .padding(horizontal = KEY_PAD),
