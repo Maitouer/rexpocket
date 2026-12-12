@@ -442,20 +442,22 @@ internal fun TermScreen(
                                         // before fitting or the TUI becomes needlessly tiny.
                                         fontScale = fontScale * if (workspaceMode && active) 0.78f else 1f,
                                         terminalTypeface = terminalTypeface,
-                                        onFont = if (active) onFont else {},
+                                        onFont = { value -> if (active) onFont(value) },
                                         onInput = if (active) { bytes ->
                                             if (view != null) onAct { writeBytesTo(view.sessionId, block.id, bytes) }
                                         } else { _ -> },
                                         onResize = if (active) { cols, rows, cw, ch ->
                                             onAct { setSize(cols, rows, cw, ch) }
                                         } else { _, _, _, _ -> },
-                                        onTyped = if (active) ::typed else { _, _ -> false },
+                                        onTyped = { bytes, flush -> if (active) typed(bytes, flush) else false },
                                         onLink = { link = it },
-                                        onSession = if (active) { termSession = it } else {},
-                                        onKeyboard = if (active) {
-                                            keyboard = it
-                                            keyboardPaneId = if (it != null) block.id else null
-                                        } else {},
+                                        onSession = { session -> if (active) termSession = session },
+                                        onKeyboard = { editor ->
+                                            if (active) {
+                                                keyboard = editor
+                                                keyboardPaneId = if (editor != null) block.id else null
+                                            }
+                                        },
                                         hardwareKeyboard = hardwareKeys && active,
                                         onSwipe = if (active) { forward ->
                                             val index = panes.indexOfFirst { it.id == block.id }
@@ -466,8 +468,8 @@ internal fun TermScreen(
                                             contentBottomRow = bottomRow
                                             cellHeightPx = cellHeight
                                         } else { _, _ -> },
-                                        canReadClipboard = if (active) canReadClipboard else { false },
-                                        onError = if (active) { error -> onAct { note(error.toProblem()) } } else {},
+                                        canReadClipboard = { active && canReadClipboard() },
+                                        onError = { error -> if (active) onAct { note(error.toProblem()) } },
                                         interactive = active,
                                         allowResize = active && !workspaceMode,
                                         onFocus = {
