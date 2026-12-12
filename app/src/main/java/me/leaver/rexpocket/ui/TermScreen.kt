@@ -221,7 +221,7 @@ internal fun TermScreen(
     val placements = tab?.placements.orEmpty().filter { placement -> panes.any { it.id == placement.blockId } }
     // A landscape phone becomes a workspace only when Rex supplies the actual split geometry.
     // Without it we retain the proven single-pane experience rather than inventing a layout.
-    val workspaceMode = compactHeight && panes.size > 1 && placements.size == panes.size
+    val workspaceMode = workspaceModeFor(windowSize(), panes.size, placements.size)
 
     /** Puts what the clipboard holds into the program, where a key on the bar or the menu asks for it. */
     fun pasteClipboard() {
@@ -414,7 +414,11 @@ internal fun TermScreen(
                                     TerminalPane(
                                         blockId = block.id,
                                         feeds = if (active) watchPane else { id -> watchPassivePane(id) },
-                                        fontScale = fontScale * if (workspaceMode && !active) 0.68f else 1f,
+                                        fontScale = fontScale * when {
+                                            !workspaceMode -> 1f
+                                            active -> 0.78f
+                                            else -> 0.68f
+                                        },
                                         terminalTypeface = terminalTypeface,
                                         onFont = if (active) onFont else {},
                                         onInput = if (active) { bytes ->
