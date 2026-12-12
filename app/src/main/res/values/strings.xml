@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">RexPocket</string>
+    <string name="app_name">RexPocket Mate</string>
 
     <string name="home_no_hosts">No hosts yet</string>
     <string name="host_filter_title">Filter hosts</string>
