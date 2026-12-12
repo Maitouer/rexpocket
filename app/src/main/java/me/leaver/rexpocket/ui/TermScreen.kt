@@ -363,141 +363,117 @@ internal fun TermScreen(
             // The pane sits on its own paper: white in the day, the page at night, edge to edge, the
             // way a terminal fills the screen.
             Box(Modifier.weight(1f).fillMaxWidth().background(Colors.terminal).clipToBounds()) {
-                if (workspaceMode) {
-                    // Use Rex's real split rectangles. The focused pane is the only one allowed
-                    // to own/resize the remote terminal; all neighbours are independent read-only
-                    // streams and remain live without competing for keyboard or pane ownership.
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
-                        placements.forEach { placement ->
-                            val block = panes.firstOrNull { it.id == placement.blockId } ?: return@forEach
-                            val active = block.id == shown
-                            val paneShape = RoundedCornerShape(8.dp)
-                            Box(
-                                Modifier
-                                    .offset(x = maxWidth * placement.x, y = maxHeight * placement.y)
-                                    .size(
-                                        width = (maxWidth * placement.width).coerceAtLeast(48.dp),
-                                        height = (maxHeight * placement.height).coerceAtLeast(48.dp),
+                // Keep the focused TerminalPane at the same keyed composition position in
+                // portrait and landscape. Rotation changes only its viewport; it does not throw
+                // away the Ghostty emulator or restart the focused data stream.
+                val displayPlacements = if (placements.size == panes.size) placements else
+                    focused?.let { listOf(PanePlacement(it.id, 0f, 0f, 1f, 1f)) }.orEmpty()
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    displayPlacements.forEach { placement ->
+                        val block = panes.firstOrNull { it.id == placement.blockId } ?: return@forEach
+                        val active = block.id == shown
+                        if (workspaceMode || active) {
+                            key(block.id) {
+                                val paneShape = RoundedCornerShape(8.dp)
+                                val paneContainer = if (workspaceMode) {
+                                    Modifier
+                                        .offset(x = maxWidth * placement.x, y = maxHeight * placement.y)
+                                        .size(
+                                            width = (maxWidth * placement.width).coerceAtLeast(48.dp),
+                                            height = (maxHeight * placement.height).coerceAtLeast(48.dp),
+                                        )
+                                        .padding(1.dp)
+                                        .clip(paneShape)
+                                        .background(Colors.terminal)
+                                        .border(
+                                            width = if (active) 2.dp else 1.dp,
+                                            color = if (active) Colors.accent else Colors.line,
+                                            shape = paneShape,
+                                        )
+                                } else {
+                                    Modifier.fillMaxSize()
+                                }
+                                Box(paneContainer) {
+                                    val terminalModifier = if (workspaceMode) {
+                                        Modifier.fillMaxSize()
+                                    } else {
+                                        Modifier.fillMaxSize()
+                                            .offset {
+                                                val slide = imeShift(
+                                                    imePx = imeInsets.getBottom(this),
+                                                    paneHeightPx = panePx,
+                                                    contentBottomRow = contentBottomRow,
+                                                    cellHeightPx = cellHeightPx,
+                                                    bottomInsetPx = navigationBars.getBottom(this),
+                                                )
+                                                IntOffset(0, -slide.roundToInt())
+                                            }
+                                            .padding(horizontal = 3.dp, vertical = 2.dp)
+                                            .onSizeChanged { panePx = it.height }
+                                    }
+                                    TerminalPane(
+                                        blockId = block.id,
+                                        feeds = if (active) watchPane else { id -> watchPassivePane(id) },
+                                        fontScale = fontScale * if (workspaceMode && !active) 0.68f else 1f,
+                                        terminalTypeface = terminalTypeface,
+                                        onFont = if (active) onFont else {},
+                                        onInput = if (active) { bytes ->
+                                            if (view != null) onAct { writeBytesTo(view.sessionId, block.id, bytes) }
+                                        } else { _ -> },
+                                        onResize = if (active) { cols, rows, cw, ch ->
+                                            onAct { setSize(cols, rows, cw, ch) }
+                                        } else { _, _, _, _ -> },
+                                        onTyped = if (active) ::typed else { _, _ -> false },
+                                        onLink = { link = it },
+                                        onSession = if (active) { termSession = it } else {},
+                                        onKeyboard = if (active) { keyboard = it } else {},
+                                        hardwareKeyboard = hardwareKeys && active,
+                                        onSwipe = if (active) { forward ->
+                                            val index = panes.indexOfFirst { it.id == block.id }
+                                            val next = (index + if (forward) 1 else -1).coerceIn(0, panes.lastIndex)
+                                            if (next != index) onAct { focusBlock(panes[next].id) }
+                                        } else null,
+                                        onContentBounds = if (active) { bottomRow, cellHeight ->
+                                            contentBottomRow = bottomRow
+                                            cellHeightPx = cellHeight
+                                        } else { _, _ -> },
+                                        canReadClipboard = if (active) canReadClipboard else { false },
+                                        onError = if (active) { error -> onAct { note(error.toProblem()) } } else {},
+                                        interactive = active,
+                                        onFocus = { if (!active) onAct { focusBlock(block.id) } },
+                                        modifier = terminalModifier,
                                     )
-                                    .padding(1.dp)
-                                    .clip(paneShape)
-                                    .background(Colors.terminal)
-                                    .border(
-                                        width = if (active) 2.dp else 1.dp,
-                                        color = if (active) Colors.accent else Colors.line,
-                                        shape = paneShape,
-                                    ),
-                            ) {
-                                TerminalPane(
-                                    blockId = block.id,
-                                    feeds = if (active) watchPane else { id -> watchPassivePane(id) },
-                                    fontScale = fontScale * if (active) 0.78f else 0.68f,
-                                    terminalTypeface = terminalTypeface,
-                                    onFont = if (active) onFont else {},
-                                    onInput = if (active) { bytes ->
-                                        if (view != null) onAct { writeBytesTo(view.sessionId, block.id, bytes) }
-                                    } else { _ -> },
-                                    onResize = if (active) { cols, rows, cw, ch ->
-                                        onAct { setSize(cols, rows, cw, ch) }
-                                    } else { _, _, _, _ -> },
-                                    onTyped = if (active) ::typed else { _, _ -> false },
-                                    onLink = { link = it },
-                                    onSession = if (active) { termSession = it } else {},
-                                    onKeyboard = if (active) { keyboard = it } else {},
-                                    hardwareKeyboard = hardwareKeys && active,
-                                    onSwipe = if (active) { forward ->
-                                        val index = panes.indexOfFirst { it.id == block.id }
-                                        val next = (index + if (forward) 1 else -1).coerceIn(0, panes.lastIndex)
-                                        if (next != index) onAct { focusBlock(panes[next].id) }
-                                    } else null,
-                                    onContentBounds = if (active) { bottomRow, cellHeight ->
-                                        contentBottomRow = bottomRow
-                                        cellHeightPx = cellHeight
-                                    } else { _, _ -> },
-                                    canReadClipboard = if (active) canReadClipboard else { false },
-                                    onError = if (active) { error -> onAct { note(error.toProblem()) } } else {},
-                                    interactive = active,
-                                    onFocus = { if (!active) onAct { focusBlock(block.id) } },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                Row(
-                                    Modifier.align(Alignment.TopStart)
-                                        .padding(4.dp)
-                                        .clip(RoundedCornerShape(5.dp))
-                                        .background(Colors.raised.copy(alpha = 0.92f))
-                                        .clickable(enabled = !active) { onAct { focusBlock(block.id) } }
-                                        .padding(horizontal = 6.dp, vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    ProgramTile(
-                                        state.programs[block.id],
-                                        size = 16.dp,
-                                        reportedApp = state.blockStatus[block.id]?.app,
-                                    )
-                                    Text(
-                                        paneTitle(block, state.blockStatus[block.id], state.programs[block.id]),
-                                        color = if (active) Colors.accent else Colors.ink,
-                                        fontSize = TextStyles.label,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    state.blockStatus[block.id]?.let { record ->
-                                        Dot(statusTint(record), 5.dp)
+                                    if (workspaceMode) {
+                                        Row(
+                                            Modifier.align(Alignment.TopStart)
+                                                .padding(4.dp)
+                                                .clip(RoundedCornerShape(5.dp))
+                                                .background(Colors.raised.copy(alpha = 0.92f))
+                                                .clickable(enabled = !active) { onAct { focusBlock(block.id) } }
+                                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            ProgramTile(
+                                                state.programs[block.id],
+                                                size = 16.dp,
+                                                reportedApp = state.blockStatus[block.id]?.app,
+                                            )
+                                            Text(
+                                                paneTitle(block, state.blockStatus[block.id], state.programs[block.id]),
+                                                color = if (active) Colors.accent else Colors.ink,
+                                                fontSize = TextStyles.label,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            state.blockStatus[block.id]?.let { record ->
+                                                Dot(statusTint(record), 5.dp)
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                } else {
-                    key(view?.sessionId, shown) {
-                        TerminalPane(
-                            blockId = shown.orEmpty(),
-                            feeds = watchPane,
-                            fontScale = fontScale,
-                            terminalTypeface = terminalTypeface,
-                            onFont = onFont,
-                            onInput = { bytes ->
-                                if (view != null && shown != null) onAct { writeBytesTo(view.sessionId, shown, bytes) }
-                            },
-                            onTyped = ::typed,
-                            onLink = { link = it },
-                            onResize = { cols, rows, cw, ch -> onAct { setSize(cols, rows, cw, ch) } },
-                            onSession = { termSession = it },
-                            onKeyboard = { keyboard = it },
-                            hardwareKeyboard = hardwareKeys,
-                            // A horizontal swipe on the pane moves to the pane beside it, as the dots
-                            // under it say there is one.
-                            onSwipe = { forward ->
-                                if (panes.size > 1) {
-                                    val index = panes.indexOfFirst { it.id == focused?.id }
-                                    val next = (index + if (forward) 1 else -1).coerceIn(0, panes.lastIndex)
-                                    if (next != index) onAct { focusBlock(panes[next].id) }
-                                }
-                            },
-                            onContentBounds = { bottomRow, cellHeight ->
-                                contentBottomRow = bottomRow
-                                cellHeightPx = cellHeight
-                            },
-                            canReadClipboard = canReadClipboard,
-                            onError = { onAct { note(it.toProblem()) } },
-                            modifier = Modifier.fillMaxSize()
-                                // Moved, not resized: see imeShift. An offset keeps the pane's measured size
-                                // - and so the grid the program was given - exactly as it was, and reading the
-                                // IME inset and bounds here avoids recomposing the screen on every output line.
-                                .offset {
-                                    val slide = imeShift(
-                                        imePx = imeInsets.getBottom(this),
-                                        paneHeightPx = panePx,
-                                        contentBottomRow = contentBottomRow,
-                                        cellHeightPx = cellHeightPx,
-                                        bottomInsetPx = navigationBars.getBottom(this),
-                                    )
-                                    IntOffset(0, -slide.roundToInt())
-                                }
-                                .padding(horizontal = 3.dp, vertical = 2.dp)
-                                .onSizeChanged { panePx = it.height },
-                        )
                     }
                 }
                 OtherHolderNotice(
