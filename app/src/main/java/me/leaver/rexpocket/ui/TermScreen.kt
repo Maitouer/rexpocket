@@ -940,7 +940,7 @@ private fun SessionTopBar(
             Spacer(Modifier.width(4.dp))
         }
         Row(
-            Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(Radius.card))
+            Modifier.weight(1f).height(if (compact) 46.dp else 56.dp).clip(RoundedCornerShape(Radius.card))
                 .clickable(enabled = view != null, role = Role.Button, onClickLabel = stringResource(R.string.menu_navigate), onClick = onNavigate)
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
