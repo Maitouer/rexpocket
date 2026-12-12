@@ -961,6 +961,33 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
         }.flowOn(Dispatchers.Main.immediate)
     }
 
+    /**
+     * A passive terminal feed for panes shown beside the focused workspace pane.
+     * It never claims, resizes, or writes to those panes.
+     */
+    fun watchPaneReadOnly(
+        epoch: Long,
+        target: TerminalTarget?,
+        blockId: String,
+    ): Flow<TerminalFeed> {
+        val c = selectedConnection ?: return emptyFlow()
+        val s = c.session ?: return emptyFlow()
+        if (!isCurrentTerminal(epoch) || target == null || target.hostId != c.target.id ||
+            target.blockId == blockId) return emptyFlow()
+        return channelFlow {
+            combine(foregroundState, s.state) { visible, st ->
+                val view = st.views[target.sessionId]
+                    ?: st.view?.takeIf { it.sessionId == target.sessionId }
+                visible && st.phase == Phase.Live &&
+                    view?.allBlocks()?.any { it.id == blockId } == true
+            }.distinctUntilChanged().collectLatest { ready ->
+                if (!ready || !isCurrentTerminal(epoch) || selectedConnection !== c ||
+                    _selectedHostId.value != target.hostId) return@collectLatest
+                s.watchPaneReadOnly(target.sessionId, blockId).collect { send(it) }
+            }
+        }.flowOn(Dispatchers.Main.immediate)
+    }
+
     fun retryNow(hostId: String) {
         val c = connections[hostId] ?: return
         if (c.sessionJob?.isActive == true) c.session?.retryNow()
