@@ -186,8 +186,9 @@ fun RexPocketApp(model: RexViewModel) {
                     }
                 }
                 val hostLabel = hosts.firstOrNull { it.id == terminalHostId }?.label
-                // A pane switch inside a split shows where the pane sits for a moment. The terminal
-                // below is recreated for every pane, so the switch has to be noticed above that key.
+                // A pane switch inside a split shows where the pane sits for a moment. Keep the
+                // terminal screen alive across pane focus changes: landscape workspace tiles and
+                // their Ghostty emulators are keyed individually inside TermScreen.
                 var paneHint by remember { mutableStateOf(false) }
                 var lastTarget by remember { mutableStateOf<TerminalTarget?>(null) }
                 LaunchedEffect(target) {
@@ -201,7 +202,7 @@ fun RexPocketApp(model: RexViewModel) {
                     delay(PANE_HINT_MS)
                     paneHint = false
                 }
-                key(epoch, target?.hostId, target?.sessionId, target?.blockId) { TermScreen(
+                key(epoch, target?.hostId, target?.sessionId) { TermScreen(
                     embedded = embedded,
                     hostLabel = hostLabel,
                     paneHint = paneHint,
