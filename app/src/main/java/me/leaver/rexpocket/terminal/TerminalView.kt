@@ -335,8 +335,8 @@ internal class TerminalView(context: Context) : View(context) {
             canvas.clipRect(0f, 0f, contentWidth, contentHeight)
         }
 
-        val columns = min(frame.columns, ceil(width / cellWidth).toInt())
-        val rows = min(frame.rows, ceil(height / cellHeight).toInt())
+        val columns = if (scaleToFit) frame.columns else min(frame.columns, ceil(width / cellWidth).toInt())
+        val rows = if (scaleToFit) frame.rows else min(frame.rows, ceil(height / cellHeight).toInt())
         val images = if (frame.images.isEmpty()) emptyList() else
             frame.images.sortedWith(compareBy({ it.layer }, { it.z }))
         keepBitmaps(images)
@@ -362,7 +362,9 @@ internal class TerminalView(context: Context) : View(context) {
         val scaleX = cellWidth / frame.cellWidthPx
         val scaleY = cellHeight / frame.cellHeightPx
         canvas.save()
-        canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
+        val clipWidth = if (scaleToFit) frame.columns * cellWidth else width.toFloat()
+        val clipHeight = if (scaleToFit) frame.rows * cellHeight else height.toFloat()
+        canvas.clipRect(0f, 0f, clipWidth, clipHeight)
         for (image in images) {
             if (image.layer != layer || image.width <= 0 || image.height <= 0) continue
             val bitmap = bitmapFor(image) ?: continue
