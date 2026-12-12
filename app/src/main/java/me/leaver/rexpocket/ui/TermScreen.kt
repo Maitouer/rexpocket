@@ -289,6 +289,16 @@ internal fun TermScreen(
     val workspaceMode = workspaceModeFor(windowSize(), panes.size, placements.size) &&
         tab?.zoomedBlockId == null && !imeUp && !composeOpen
 
+    // A focus change swaps the one interactive emulator and its IME connection. Clearing these
+    // references before the new pane publishes prevents palette/keyboard actions targeting the
+    // pane that just became passive.
+    LaunchedEffect(view?.sessionId, focused?.id) {
+        termSession = null
+        keyboard = null
+        keyboardPaneId = null
+        if (pendingKeyboardPane != focused?.id) pendingKeyboardPane = null
+    }
+
     // Selecting a pane in the landscape workspace is a direct hand-off to typing: wait until
     // that pane has published its own IME view, then raise the keyboard against the right window.
     LaunchedEffect(focused?.id, keyboard, keyboardPaneId, pendingKeyboardPane) {
