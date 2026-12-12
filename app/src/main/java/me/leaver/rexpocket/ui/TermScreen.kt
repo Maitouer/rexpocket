@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -1275,10 +1276,12 @@ private fun PaneBar(
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(
-                        Modifier.fillMaxHeight().clip(RoundedCornerShape(50))
-                            .then(if (on) Modifier.background(Colors.keyOn) else Modifier)
+                        Modifier.fillMaxHeight()
+                            .clip(RoundedCornerShape(Radius.chip))
+                            .then(if (on) Modifier.background(Colors.keyOn.copy(alpha = 0.88f)) else Modifier)
                             .indication(interactions, LocalIndication.current)
-                            .padding(horizontal = if (on) 10.dp else 8.dp),
+                            .animateContentSize(tween(durationMillis = 180))
+                            .padding(horizontal = if (on) 11.dp else 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ProgramTile(programs[block.id], size = 24.dp, reportedApp = record?.app)
