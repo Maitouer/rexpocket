@@ -1050,13 +1050,14 @@ private fun SessionTopBar(
             Spacer(Modifier.width(4.dp))
         }
         Row(
-            Modifier.weight(1f).height(if (compact) 46.dp else 56.dp).clip(RoundedCornerShape(Radius.card))
+            Modifier.weight(1f).height(if (compact) 46.dp else 56.dp)
+                .clip(RoundedCornerShape(Radius.chip))
                 .clickable(enabled = view != null, role = Role.Button, onClickLabel = stringResource(R.string.menu_navigate), onClick = onNavigate)
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = if (compact) 5.dp else 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TabPaneIcons(tab, state, size = if (compact) 30.dp else 36.dp, outline = Colors.terminal)
-            Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
+            TabPaneIcons(tab, state, size = if (compact) 28.dp else 32.dp, outline = Colors.terminal)
+            Spacer(Modifier.width(if (compact) 8.dp else 10.dp))
             Column(Modifier.weight(1f)) {
                 // Keep the session row in place while the pane's title is loading.
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -1088,7 +1089,7 @@ private fun SessionTopBar(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    Glyph(R.drawable.ic_expand, Colors.muted, size = 18.dp)
+                    Glyph(R.drawable.ic_expand, Colors.muted.copy(alpha = 0.72f), size = 16.dp)
                 }
             }
         }
