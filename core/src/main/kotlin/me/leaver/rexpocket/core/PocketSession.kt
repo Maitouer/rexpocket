@@ -1629,7 +1629,6 @@ class PocketSession(
                 ?: return@flow
             if (view.allBlocks().none { it.id == blockId }) return@flow
 
-            val pane = sessionId to blockId
             try {
                 attached.first { it }
                 val stream = TerminalStream(endpoint, httpFactory, trace) { ticket(sessionId, blockId) }
