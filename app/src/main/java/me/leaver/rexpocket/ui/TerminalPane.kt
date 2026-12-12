@@ -83,6 +83,8 @@ internal fun TerminalPane(
     onError: (Exception) -> Unit = {},
     /** False for secondary workspace tiles: stream and render only, never write or resize Rex. */
     interactive: Boolean = true,
+    /** The focused landscape tile stays at Rex's existing grid until it becomes full-screen. */
+    allowResize: Boolean = interactive,
     /** A tap on a passive tile makes it the focused, interactive pane. */
     onFocus: () -> Unit = {},
 ) {
@@ -106,6 +108,7 @@ internal fun TerminalPane(
     val currentCanReadClipboard = rememberUpdatedState(canReadClipboard)
     val currentFocus = rememberUpdatedState(onFocus)
     val currentInteractive = rememberUpdatedState(interactive)
+    val currentAllowResize = rememberUpdatedState(allowResize)
     val input = remember { InputBatcher { bytes -> currentInput.value(bytes) } }
 
     LaunchedEffect(blockId, attempt, interactive) {
@@ -239,8 +242,8 @@ internal fun TerminalPane(
                 view.typeface = terminalTypeface
                 view.fontSizeSp = 12f * fontScale
                 view.hardwareKeys = hardwareKeyboard && interactive
-                view.resizeEnabled = interactive
-                view.scaleToFit = !interactive
+                view.resizeEnabled = allowResize
+                view.scaleToFit = !allowResize
                 view.session = session
             },
         )
