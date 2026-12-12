@@ -1,9 +1,10 @@
 name: CI
 
+# Android builds are intentionally manual for the Mate Edition redesign.
+# Batch UI/UX commits first, then run one complete validation build before APK delivery.
 on:
   push:
     branches: [master]
-  pull_request:
   workflow_dispatch:
 
 permissions:
