@@ -2,6 +2,7 @@ package me.leaver.rexpocket.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlinx.coroutines.coroutineScope
@@ -261,6 +262,7 @@ internal fun ComposeInputBar(
             .padding(horizontal = 10.dp)
             .padding(top = 6.dp)
             .floating(RoundedCornerShape(Radius.card))
+            .animateContentSize()
             .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 8.dp),
     ) {
         Box(
