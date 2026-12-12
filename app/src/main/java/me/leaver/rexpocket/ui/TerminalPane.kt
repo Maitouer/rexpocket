@@ -240,6 +240,7 @@ internal fun TerminalPane(
                 view.fontSizeSp = 12f * fontScale
                 view.hardwareKeys = hardwareKeyboard && interactive
                 view.resizeEnabled = interactive
+                view.scaleToFit = !interactive
                 view.session = session
             },
         )
