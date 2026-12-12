@@ -1,6 +1,7 @@
 package me.leaver.rexpocket.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -629,6 +630,11 @@ private fun TabRow(
 ) {
     val selected = stringResource(R.string.state_selected)
     val busy = activity != null
+    val rowColor by animateColorAsState(
+        targetValue = if (open) Colors.keyOn.copy(alpha = 0.58f) else Color.Transparent,
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 180),
+        label = "tab-selection",
+    )
     val waitingWord = activity?.takeIf { it.state == "blocked" }?.let { statusWord(it) }
     // The working directory rides beside the title when it says something the title does not.
     val inlinePath = directory?.takeIf { !title.fromDirectory && !title.text.contains(it) }
@@ -639,7 +645,7 @@ private fun TabRow(
 
     Row(
         Modifier.fillMaxWidth().heightIn(min = 72.dp)
-            .background(if (open) Colors.keyOn.copy(alpha = 0.56f) else Color.Transparent)
+            .background(rowColor)
             .clickable(enabled = !opening, role = Role.Button, onClick = onOpen)
             .semantics { if (open) stateDescription = selected }
             .padding(start = KEY_MARK, end = 12.dp),
