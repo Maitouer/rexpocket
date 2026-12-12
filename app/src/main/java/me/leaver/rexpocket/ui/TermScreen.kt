@@ -437,11 +437,10 @@ internal fun TermScreen(
                                     TerminalPane(
                                         blockId = block.id,
                                         feeds = if (active) watchPane else { id -> watchPassivePane(id) },
-                                        fontScale = fontScale * when {
-                                            !workspaceMode -> 1f
-                                            active -> 0.78f
-                                            else -> 0.68f
-                                        },
+                                        // Passive panes keep the original server grid and are
+                                        // letterboxed as a whole; do not shrink their cell metrics
+                                        // before fitting or the TUI becomes needlessly tiny.
+                                        fontScale = fontScale * if (workspaceMode && active) 0.78f else 1f,
                                         terminalTypeface = terminalTypeface,
                                         onFont = if (active) onFont else {},
                                         onInput = if (active) { bytes ->
