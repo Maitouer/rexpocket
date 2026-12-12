@@ -79,6 +79,9 @@ internal enum class WindowLayout {
 internal fun layoutFor(size: WindowSize, hasHosts: Boolean, terminalOpen: Boolean): WindowLayout = when {
     size.twoPanes && hasHosts -> WindowLayout.ListDetail
     terminalOpen -> WindowLayout.OneColumn
+    // A phone held sideways is still a phone: use the full width for the project/tab
+    // navigator rather than centring it in a narrow reading column.
+    size.height == WindowHeight.Compact -> WindowLayout.OneColumn
     size.width != WindowWidth.Compact -> WindowLayout.CappedColumn
     else -> WindowLayout.OneColumn
 }
