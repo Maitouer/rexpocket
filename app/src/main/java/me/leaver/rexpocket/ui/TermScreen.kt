@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -398,6 +400,16 @@ internal fun TermScreen(
                         if (workspaceMode || active) {
                             key(view?.sessionId, block.id) {
                                 val paneShape = RoundedCornerShape(8.dp)
+                                val focusStroke by animateColorAsState(
+                                    targetValue = if (active) Colors.accent.copy(alpha = 0.92f) else Colors.line.copy(alpha = 0.82f),
+                                    animationSpec = tween(durationMillis = 190),
+                                    label = "workspace-pane-focus",
+                                )
+                                val focusStrokeWidth by animateDpAsState(
+                                    targetValue = if (active) 1.5.dp else 0.75.dp,
+                                    animationSpec = tween(durationMillis = 190),
+                                    label = "workspace-pane-focus-width",
+                                )
                                 val paneContainer = if (workspaceMode) {
                                     Modifier
                                         .offset(x = maxWidth * placement.x, y = maxHeight * placement.y)
@@ -409,8 +421,8 @@ internal fun TermScreen(
                                         .clip(paneShape)
                                         .background(Colors.terminal)
                                         .border(
-                                            width = if (active) 2.dp else 1.dp,
-                                            color = if (active) Colors.accent else Colors.line,
+                                            width = focusStrokeWidth,
+                                            color = focusStroke,
                                             shape = paneShape,
                                         )
                                 } else {
