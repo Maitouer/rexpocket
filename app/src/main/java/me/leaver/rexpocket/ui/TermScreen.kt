@@ -25,6 +25,8 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -1267,8 +1269,13 @@ private fun PaneBar(
                     animationSpec = tween(durationMillis = 180),
                     label = "pane-switcher-selection",
                 )
+                val bringIntoView = remember(block.id) { BringIntoViewRequester() }
+                LaunchedEffect(on) {
+                    if (on) bringIntoView.bringIntoView()
+                }
                 Box(
                     Modifier.height(44.dp)
+                        .bringIntoViewRequester(bringIntoView)
                         .combinedClickable(
                             interactionSource = interactions,
                             indication = null,
