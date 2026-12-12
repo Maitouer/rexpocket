@@ -284,7 +284,8 @@ internal fun TermScreen(
     val imeUp = imeShown()
     // Landscape is a live multi-pane overview until the user asks to type. Raising the
     // keyboard (or opening the compose field) promotes the focused pane to a full-size editor.
-    val workspaceMode = workspaceModeFor(windowSize(), panes.size, placements.size) && !imeUp && !composeOpen
+    val workspaceMode = workspaceModeFor(windowSize(), panes.size, placements.size) &&
+        tab?.zoomedBlockId == null && !imeUp && !composeOpen
 
     // Typing goes straight to the terminal, or through the optional Compose Input box when toggled.
     fun toggleKeyboard() {
@@ -373,7 +374,7 @@ internal fun TermScreen(
                         val block = panes.firstOrNull { it.id == placement.blockId } ?: return@forEach
                         val active = block.id == shown
                         if (workspaceMode || active) {
-                            key(block.id) {
+                            key(view?.sessionId, block.id) {
                                 val paneShape = RoundedCornerShape(8.dp)
                                 val paneContainer = if (workspaceMode) {
                                     Modifier
