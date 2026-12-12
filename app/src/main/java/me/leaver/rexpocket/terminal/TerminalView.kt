@@ -67,9 +67,9 @@ internal class TerminalView(context: Context) : View(context) {
      */
     var resizeEnabled: Boolean = true
         set(value) {
-            if (field == value) return
+            // Do not resize using the old thumbnail bounds when a workspace pane is promoted.
+            // The ensuing onSizeChanged runs after layout and sends the correct full-screen grid.
             field = value
-            if (value) fitGrid()
         }
 
     /**
