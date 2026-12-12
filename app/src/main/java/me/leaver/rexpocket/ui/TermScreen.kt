@@ -219,9 +219,6 @@ internal fun TermScreen(
     val status = focused?.let { state.blockStatus[it.id] }
     val panes = tab?.blocks.orEmpty()
     val placements = tab?.placements.orEmpty().filter { placement -> panes.any { it.id == placement.blockId } }
-    // A landscape phone becomes a workspace only when Rex supplies the actual split geometry.
-    // Without it we retain the proven single-pane experience rather than inventing a layout.
-    val workspaceMode = workspaceModeFor(windowSize(), panes.size, placements.size)
 
     /** Puts what the clipboard holds into the program, where a key on the bar or the menu asks for it. */
     fun pasteClipboard() {
@@ -285,6 +282,9 @@ internal fun TermScreen(
     }
 
     val imeUp = imeShown()
+    // Landscape is a live multi-pane overview until the user asks to type. Raising the
+    // keyboard (or opening the compose field) promotes the focused pane to a full-size editor.
+    val workspaceMode = workspaceModeFor(windowSize(), panes.size, placements.size) && !imeUp && !composeOpen
 
     // Typing goes straight to the terminal, or through the optional Compose Input box when toggled.
     fun toggleKeyboard() {
@@ -488,7 +488,7 @@ internal fun TermScreen(
                 PaneLayoutHint(
                     placements = tab?.placements.orEmpty(),
                     shown = shown,
-                    visible = paneHint,
+                    visible = paneHint && !workspaceMode,
                     onSelect = { blockId -> if (blockId != shown) onAct { focusBlock(blockId) } },
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
@@ -513,7 +513,7 @@ internal fun TermScreen(
                             onSend = { sendComposed(composeDraft) },
                         )
                     }
-                } else if (panes.size > 1 && !workspaceMode) {
+                } else if (panes.size > 1 && !workspaceMode && !imeUp) {
                     Box(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = if (showKeyBar) 0.dp else 10.dp),
                         contentAlignment = Alignment.Center,
