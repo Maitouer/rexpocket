@@ -1262,6 +1262,11 @@ private fun PaneBar(
                 val on = block.id == focused?.id
                 val record = status[block.id]
                 val busy = record?.state == "working" || record?.state == "blocked"
+                val chipSurface by animateColorAsState(
+                    targetValue = if (on) Colors.keyOn.copy(alpha = 0.88f) else Color.Transparent,
+                    animationSpec = tween(durationMillis = 180),
+                    label = "pane-switcher-selection",
+                )
                 Box(
                     Modifier.height(44.dp)
                         .combinedClickable(
@@ -1278,7 +1283,7 @@ private fun PaneBar(
                     Row(
                         Modifier.fillMaxHeight()
                             .clip(RoundedCornerShape(Radius.chip))
-                            .then(if (on) Modifier.background(Colors.keyOn.copy(alpha = 0.88f)) else Modifier)
+                            .background(chipSurface)
                             .indication(interactions, LocalIndication.current)
                             .animateContentSize(tween(durationMillis = 180))
                             .padding(horizontal = if (on) 11.dp else 9.dp),
