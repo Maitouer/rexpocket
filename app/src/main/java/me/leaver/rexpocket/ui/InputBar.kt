@@ -69,6 +69,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
@@ -91,12 +92,11 @@ import me.leaver.rexpocket.core.Latch
 import me.leaver.rexpocket.core.Mod
 import kotlin.math.abs
 
-// The bar under the terminal: the keys a phone keyboard does not have, in floating groups.
+// The bar under the terminal: the keys a phone keyboard does not have, on one control surface.
 
 /**
- * The bar under the terminal, after Rex for iOS: two floating groups on the terminal's paper. The
- * keys a phone keyboard lacks share the wide pill, which shows what fits and scrolls to the rest;
- * the arrow stick and the keyboard key keep the right, always in the same place.
+ * The bar under the terminal: one control surface on the terminal's paper. The center key strip
+ * shows what fits and scrolls to the rest; utility and directional controls stay at the edges.
  *
  * The pill starts with what an agent asks for most: back out, interrupt, complete, accept, `ctrl`.
  * Paste, the paperclip and a slash for pi's command menu follow off the edge. C-c is red while the
@@ -149,7 +149,7 @@ internal fun KeyBar(
             ) { onCommandPalette() }
             Key(
                 label = stringResource(R.string.compose_toggle),
-                modifier = Modifier.width(SIDE_KEY_WIDTH),
+                modifier = Modifier.width(SIDE_KEY_WIDTH).semantics { selected = composeOpen },
                 color = if (composeOpen) Colors.accent else Colors.ink,
                 plate = if (composeOpen) Colors.keyOn else Colors.clear,
                 icon = R.drawable.ic_compose,
@@ -204,7 +204,8 @@ internal fun KeyBar(
                     key,
                     icon = R.drawable.ic_attach_file,
                     color = if (attachReady) Colors.ink else Colors.muted,
-                ) { if (attachReady) onAttach() }
+                    enabled = attachReady,
+                ) { onAttach() }
             }
             // The pill goes on under this fade, so the key half under it reads as more to swipe to.
             if (scroll.canScrollForward) {
@@ -229,7 +230,7 @@ internal fun KeyBar(
             ArrowStick(Modifier.width(SIDE_KEY_WIDTH).height(KEY_HEIGHT)) { code -> onKey(KeyPress(code, 0), "") }
             Key(
                 stringResource(R.string.key_keyboard),
-                Modifier.width(SIDE_KEY_WIDTH),
+                Modifier.width(SIDE_KEY_WIDTH).semantics { selected = imeUp },
                 icon = if (imeUp) R.drawable.ic_keyboard_hide else R.drawable.ic_keyboard,
             ) { onKeyboard() }
         }
@@ -253,6 +254,7 @@ internal fun ComposeInputBar(
 ) {
     val focus = remember { FocusRequester() }
     val canSend = text.isNotBlank()
+    val inputLabel = stringResource(R.string.compose_hint, targetName)
     LaunchedEffect(Unit) {
         focus.requestFocus()
     }
@@ -273,7 +275,7 @@ internal fun ComposeInputBar(
         ) {
             if (text.isEmpty()) {
                 Text(
-                    stringResource(R.string.compose_hint, targetName),
+                    inputLabel,
                     color = Colors.muted,
                     fontSize = TextStyles.body,
                     maxLines = 1,
@@ -286,7 +288,8 @@ internal fun ComposeInputBar(
                 textStyle = TextStyle(color = Colors.ink, fontSize = TextStyles.body),
                 cursorBrush = SolidColor(Colors.accent),
                 maxLines = 4,
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus)
+                    .semantics { contentDescription = inputLabel },
             )
         }
         Spacer(Modifier.height(6.dp))
@@ -816,6 +819,7 @@ internal fun Key(
     plate: Color = Colors.clear,
     icon: Int? = null,
     onLongClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val animatedPlate by animateColorAsState(
@@ -826,7 +830,7 @@ internal fun Key(
     Box(
         modifier.height(KEY_HEIGHT).clip(RoundedCornerShape(Radius.chip))
             .background(animatedPlate)
-            .combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick)
+            .combinedClickable(enabled = enabled, role = Role.Button, onLongClick = onLongClick, onClick = onClick)
             .then(if (icon != null) Modifier.semantics { contentDescription = label } else Modifier)
             .padding(horizontal = KEY_PAD),
         contentAlignment = Alignment.Center,
