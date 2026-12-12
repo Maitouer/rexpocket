@@ -81,13 +81,13 @@ import me.leaver.rexpocket.data.SavedHost
 // slots flush with the right edge, so a menu, a fold and a row's chevron share one centre line.
 
 /** The page margin: the cards and the floating controls stand this far from the screen's edge. */
-private val PAGE = 16.dp
+private val PAGE = 20.dp
 
 /** The first keyline, inside the page margin: marks, session names, tiles. */
-private val KEY_MARK = 16.dp
+private val KEY_MARK = 18.dp
 
 /** The second keyline, inside the page margin: every title. */
-private val KEY_TEXT = 64.dp
+private val KEY_TEXT = 66.dp
 
 private val TILE = 48.dp
 
@@ -415,7 +415,7 @@ private fun HostHeader(
     ) {
         Glyph(R.drawable.ic_host, if (live) Colors.ink else Colors.muted, size = 24.dp)
         Spacer(Modifier.width(KEY_TEXT - KEY_MARK - 24.dp))
-        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+        Column(Modifier.weight(1f).padding(vertical = 11.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     host.label,
@@ -559,10 +559,10 @@ private fun TabCard(
     open: Boolean,
     onOpen: (String) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.card)).background(Colors.surface)) {
+    Column(Modifier.fillMaxWidth()) {
         row.tabs.forEachIndexed { index, window ->
             if (index > 0) {
-                Box(Modifier.padding(start = KEY_TEXT).fillMaxWidth().height(1.dp).background(Colors.line))
+                Box(Modifier.padding(start = KEY_TEXT, end = 12.dp).fillMaxWidth().height(0.5.dp).background(Colors.line.copy(alpha = 0.72f)))
             }
             val activity = window.blocks.firstNotNullOfOrNull { state.activityOf(it) }
             val focusedBlockId = window.focusedBlock()?.id
@@ -609,8 +609,8 @@ private fun TabRow(
     }.joinToString(" · ")
 
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 68.dp)
-            .background(if (open) Colors.keyOn else Color.Transparent)
+        Modifier.fillMaxWidth().heightIn(min = 72.dp)
+            .background(if (open) Colors.keyOn.copy(alpha = 0.56f) else Color.Transparent)
             .clickable(enabled = !opening, role = Role.Button, onClick = onOpen)
             .semantics { if (open) stateDescription = selected }
             .padding(start = KEY_MARK, end = 12.dp),
@@ -630,7 +630,7 @@ private fun TabRow(
                 SingleLineLabel(
                     title.text,
                     color = Colors.ink,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     keepPathEnd = title.fromDirectory,
                     modifier = Modifier.weight(1f, fill = false),
                 )
